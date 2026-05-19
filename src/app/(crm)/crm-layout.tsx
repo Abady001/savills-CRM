@@ -46,7 +46,7 @@ export function CrmLayout({ children }: { children: React.ReactNode }) {
   // Refresh user data on mount
   useEffect(() => {
     if (isAuthenticated) {
-      apiFetch<User>('/api/auth/me')
+      apiFetch<User>('/auth/me')
         .then(setUser)
         .catch(() => {
           logout();

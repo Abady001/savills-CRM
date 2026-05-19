@@ -13,8 +13,16 @@ import { UpdateUnitDto } from './dto/update-unit.dto';
 export class UnitsService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(mallId?: string, floorId?: string, status?: string) {
+  async findAll(search?: string, mallId?: string, floorId?: string, status?: string) {
     const where: Prisma.UnitWhereInput = {};
+
+    if (search) {
+      where.OR = [
+        { unitName: { contains: search } },
+        { unitNumber: { contains: search } },
+        { unitCode: { contains: search } },
+      ];
+    }
 
     if (mallId) {
       where.mallId = mallId;
@@ -89,6 +97,13 @@ export class UnitsService {
           `Floor "${floor.name}" does not belong to mall "${mall.name}". Floor must belong to the same mall as the unit.`,
         );
       }
+    }
+
+    // Validate insurance_value range based on insurance_type
+    if (dto.insuranceType === 'percentage_of_rent' && dto.insuranceValue > 100) {
+      throw new BadRequestException(
+        'insurance_value must be between 0 and 100 when insurance_type is percentage_of_rent',
+      );
     }
 
     // Check unique unitCode within mall
@@ -166,6 +181,21 @@ export class UnitsService {
           );
         }
       }
+    }
+
+    // Validate insurance_value range on update
+    if (dto.insuranceType !== undefined && dto.insuranceType === 'percentage_of_rent') {
+      const val = dto.insuranceValue !== undefined ? dto.insuranceValue : unit.insuranceValue;
+      if (val > 100) {
+        throw new BadRequestException(
+          'insurance_value must be between 0 and 100 when insurance_type is percentage_of_rent',
+        );
+      }
+    }
+    if (dto.insuranceValue !== undefined && unit.insuranceType === 'percentage_of_rent' && dto.insuranceValue > 100) {
+      throw new BadRequestException(
+        'insurance_value must be between 0 and 100 when insurance_type is percentage_of_rent',
+      );
     }
 
     // If unitCode is being changed, check uniqueness within mall

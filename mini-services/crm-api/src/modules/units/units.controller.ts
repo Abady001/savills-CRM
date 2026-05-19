@@ -23,6 +23,10 @@ import { IsOptional, IsString } from 'class-validator';
 class QueryUnitsDto {
   @IsOptional()
   @IsString()
+  search?: string;
+
+  @IsOptional()
+  @IsString()
   mallId?: string;
 
   @IsOptional()
@@ -42,6 +46,7 @@ export class UnitsController {
   @Get()
   async findAll(@Query() query: QueryUnitsDto) {
     const units = await this.unitsService.findAll(
+      query.search,
       query.mallId,
       query.floorId,
       query.status,

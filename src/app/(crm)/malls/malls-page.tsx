@@ -40,7 +40,7 @@ export function MallsPage() {
 
   const fetchMalls = useCallback(async () => {
     try {
-      const data = await apiFetch<Mall[]>('/api/malls');
+      const data = await apiFetch<Mall[]>('/malls');
       setMalls(data);
     } catch {
       toast.error('Failed to load malls');
@@ -85,7 +85,7 @@ export function MallsPage() {
   async function handleCreate() {
     setFormLoading(true);
     try {
-      await apiFetch('/api/malls', {
+      await apiFetch('/malls', {
         method: 'POST',
         body: JSON.stringify(form),
       });
@@ -103,7 +103,7 @@ export function MallsPage() {
     if (!selectedMall) return;
     setFormLoading(true);
     try {
-      await apiFetch(`/api/malls/${selectedMall.id}`, {
+      await apiFetch(`/malls/${selectedMall.id}`, {
         method: 'PATCH',
         body: JSON.stringify(form),
       });
@@ -121,7 +121,7 @@ export function MallsPage() {
     if (!selectedMall) return;
     setFormLoading(true);
     try {
-      await apiFetch(`/api/malls/${selectedMall.id}`, { method: 'DELETE' });
+      await apiFetch(`/malls/${selectedMall.id}`, { method: 'DELETE' });
       toast.success('Mall deleted successfully');
       setDeleteOpen(false);
       fetchMalls();

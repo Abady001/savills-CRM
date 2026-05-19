@@ -50,7 +50,7 @@ export interface Unit {
   servicePriceInternal: number;
   servicePriceExternal: number;
   marketingPercentage: number;
-  insuranceType: 'Fixed value' | 'Percentage of rent';
+  insuranceType: 'fixed_amount' | 'percentage_of_rent';
   insuranceValue: number;
   status: 'Available' | 'Negotiation' | 'Hold' | 'Contracted' | 'Unrentable';
   createdAt: string;
@@ -60,7 +60,7 @@ export interface Unit {
 }
 
 export const UNIT_STATUSES = ['Available', 'Negotiation', 'Hold', 'Contracted', 'Unrentable'] as const;
-export const INSURANCE_TYPES = ['Fixed value', 'Percentage of rent'] as const;
+export const INSURANCE_TYPES = ['fixed_amount', 'percentage_of_rent'] as const;
 
 export const STATUS_COLORS: Record<string, string> = {
   Available: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',

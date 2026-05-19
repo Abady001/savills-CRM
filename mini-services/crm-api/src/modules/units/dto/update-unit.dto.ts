@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsIn,
   Min,
+  Max,
 } from 'class-validator';
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateUnitDto } from './create-unit.dto';
@@ -53,11 +54,12 @@ export class UpdateUnitDto extends PartialType(CreateUnitDto) {
 
   @IsNumber()
   @Min(0)
+  @Max(100)
   @IsOptional()
   marketingPercentage?: number;
 
   @IsString()
-  @IsIn(['Fixed value', 'Percentage of rent'])
+  @IsIn(['fixed_amount', 'percentage_of_rent'])
   @IsOptional()
   insuranceType?: string;
 

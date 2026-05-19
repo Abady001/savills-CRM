@@ -17,7 +17,7 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   ArrowLeft, Building2, MapPin, Pencil, Trash2, Plus,
-  LayoutGrid, Loader2, Layers, MapPinIcon,
+  LayoutGrid, Loader2, Layers, MapPinIcon, Eye,
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -43,7 +43,7 @@ export function MallDetailPage() {
 
   const fetchMall = useCallback(async () => {
     try {
-      const data = await apiFetch<Mall & { floors: Floor[]; units: unknown[] }>(`/api/malls/${mallId}`);
+      const data = await apiFetch<Mall & { floors: Floor[]; units: unknown[] }>(`/malls/${mallId}`);
       setMall(data);
       setFloors(data.floors || []);
     } catch {
@@ -77,7 +77,7 @@ export function MallDetailPage() {
   async function handleCreateFloor() {
     setFormLoading(true);
     try {
-      const data = await apiFetch<Floor>('/api/floors', {
+      const data = await apiFetch<Floor>('/floors', {
         method: 'POST',
         body: JSON.stringify({ mallId, ...floorForm }),
       });
@@ -95,7 +95,7 @@ export function MallDetailPage() {
     if (!selectedFloor) return;
     setFormLoading(true);
     try {
-      const data = await apiFetch<Floor>(`/api/floors/${selectedFloor.id}`, {
+      const data = await apiFetch<Floor>(`/floors/${selectedFloor.id}`, {
         method: 'PATCH',
         body: JSON.stringify(floorForm),
       });
@@ -113,7 +113,7 @@ export function MallDetailPage() {
     if (!selectedFloor) return;
     setFormLoading(true);
     try {
-      await apiFetch(`/api/floors/${selectedFloor.id}`, { method: 'DELETE' });
+      await apiFetch(`/floors/${selectedFloor.id}`, { method: 'DELETE' });
       toast.success('Floor deleted');
       setDeleteFloorOpen(false);
       setFloors((prev) => prev.filter((f) => f.id !== selectedFloor.id));
@@ -149,6 +149,12 @@ export function MallDetailPage() {
           <p className="text-muted-foreground">{mall.address}</p>
         </div>
         <Badge variant="outline" className="font-mono">{mall.code}</Badge>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/units">
+            <Eye className="w-4 h-4 mr-1" />
+            View Units
+          </Link>
+        </Button>
       </div>
 
       <Tabs defaultValue="info" className="space-y-4">
@@ -246,6 +252,15 @@ export function MallDetailPage() {
                           </p>
                         </div>
                       </div>
+                      <div className="flex items-center gap-2">
+                        {(floor._count?.units || 0) > 0 && (
+                          <Button variant="ghost" size="sm" className="h-7 text-xs" asChild>
+                            <Link href="/units" onClick={() => { sessionStorage.setItem('crm_floor_filter', floor.id); }}>
+                              <Eye className="w-3 h-3 mr-1" />
+                              Units
+                            </Link>
+                          </Button>
+                        )}
                       {isAdmin && (
                         <div className="flex gap-1">
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditFloor(floor)}>
@@ -256,6 +271,7 @@ export function MallDetailPage() {
                           </Button>
                         </div>
                       )}
+                    </div>
                     </div>
                   ))}
                 </div>

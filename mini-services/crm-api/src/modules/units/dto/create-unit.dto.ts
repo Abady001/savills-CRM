@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsIn,
   Min,
+  Max,
 } from 'class-validator';
 
 export class CreateUnitDto {
@@ -54,10 +55,11 @@ export class CreateUnitDto {
 
   @IsNumber()
   @Min(0)
+  @Max(100)
   marketingPercentage!: number;
 
   @IsString()
-  @IsIn(['Fixed value', 'Percentage of rent'])
+  @IsIn(['fixed_amount', 'percentage_of_rent'])
   insuranceType!: string;
 
   @IsNumber()

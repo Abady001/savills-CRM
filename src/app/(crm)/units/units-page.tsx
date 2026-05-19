@@ -25,7 +25,7 @@ import {
 import { toast } from 'sonner';
 
 const STATUSES = ['Available', 'Negotiation', 'Hold', 'Contracted', 'Unrentable'] as const;
-const INS_TYPES = ['Fixed value', 'Percentage of rent'] as const;
+const INS_TYPES = ['fixed_amount', 'percentage_of_rent'] as const;
 
 const defaultForm = {
   mallId: '',
@@ -40,7 +40,7 @@ const defaultForm = {
   servicePriceInternal: 0,
   servicePriceExternal: 0,
   marketingPercentage: 0,
-  insuranceType: 'Fixed value' as 'Fixed value' | 'Percentage of rent',
+  insuranceType: 'fixed_amount' as 'fixed_amount' | 'percentage_of_rent',
   insuranceValue: 0,
   status: 'Available' as Unit['status'],
 };
@@ -68,9 +68,15 @@ export function UnitsPage() {
 
   const fetchData = useCallback(async () => {
     try {
+      const params = new URLSearchParams();
+      if (search) params.set('search', search);
+      if (filterMall) params.set('mallId', filterMall);
+      if (filterFloor) params.set('floorId', filterFloor);
+      if (filterStatus) params.set('status', filterStatus);
+      const qs = params.toString();
       const [unitsData, mallsData] = await Promise.all([
-        apiFetch<Unit[]>('/api/units'),
-        apiFetch<Mall[]>('/api/malls'),
+        apiFetch<Unit[]>(`/units${qs ? `?${qs}` : ''}`),
+        apiFetch<Mall[]>('/malls'),
       ]);
       setUnits(unitsData);
       setMalls(mallsData);
@@ -83,23 +89,19 @@ export function UnitsPage() {
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+  }, [fetchData, search, filterMall, filterFloor, filterStatus]);
 
   useEffect(() => {
     if (filterMall) {
-      apiFetch<Floor[]>(`/api/malls/${filterMall}/floors`).then(setFloors).catch(() => setFloors([]));
+      apiFetch<Floor[]>(`/malls/${filterMall}/floors`).then(setFloors).catch(() => setFloors([]));
     } else {
       setFloors([]);
     }
   }, [filterMall]);
 
-  const filteredUnits = units.filter((u) => {
-    const matchSearch = !search || u.unitName.toLowerCase().includes(search.toLowerCase()) || u.unitCode.toLowerCase().includes(search.toLowerCase()) || u.unitNumber.toLowerCase().includes(search.toLowerCase());
-    const matchMall = !filterMall || u.mallId === filterMall;
-    const matchFloor = !filterFloor || u.floorId === filterFloor;
-    const matchStatus = !filterStatus || u.status === filterStatus;
-    return matchSearch && matchMall && matchFloor && matchStatus;
-  });
+  // Search + filters are applied server-side via fetchData
+  // This filteredUnits reference is kept for empty state display only
+  const filteredUnits = units;
 
   function resetForm() {
     setForm({ ...defaultForm });
@@ -130,7 +132,7 @@ export function UnitsPage() {
       status: unit.status,
     });
     if (unit.mallId) {
-      apiFetch<Floor[]>(`/api/malls/${unit.mallId}/floors`).then(setFloors).catch(() => setFloors([]));
+      apiFetch<Floor[]>(`/malls/${unit.mallId}/floors`).then(setFloors).catch(() => setFloors([]));
     }
     setEditOpen(true);
   }
@@ -148,7 +150,7 @@ export function UnitsPage() {
   async function handleCreate() {
     setFormLoading(true);
     try {
-      await apiFetch('/api/units', {
+      await apiFetch('/units', {
         method: 'POST',
         body: JSON.stringify(form),
       });
@@ -166,7 +168,7 @@ export function UnitsPage() {
     if (!selectedUnit) return;
     setFormLoading(true);
     try {
-      await apiFetch(`/api/units/${selectedUnit.id}`, {
+      await apiFetch(`/units/${selectedUnit.id}`, {
         method: 'PATCH',
         body: JSON.stringify(form),
       });
@@ -184,7 +186,7 @@ export function UnitsPage() {
     if (!selectedUnit) return;
     setFormLoading(true);
     try {
-      await apiFetch(`/api/units/${selectedUnit.id}`, { method: 'DELETE' });
+      await apiFetch(`/units/${selectedUnit.id}`, { method: 'DELETE' });
       toast.success('Unit deleted');
       setDeleteOpen(false);
       fetchData();
@@ -195,7 +197,7 @@ export function UnitsPage() {
     }
   }
 
-  const hasFilters = filterMall || filterFloor || filterStatus;
+  const hasFilters = search || filterMall || filterFloor || filterStatus;
 
   return (
     <div className="space-y-6">
@@ -398,7 +400,7 @@ export function UnitsPage() {
                   <p className="text-sm font-medium mb-2">Other</p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div><p className="text-xs text-muted-foreground">Marketing %</p><p className="text-sm">{selectedUnit.marketingPercentage}%</p></div>
-                    <div><p className="text-xs text-muted-foreground">Insurance</p><p className="text-sm">{selectedUnit.insuranceType}: {selectedUnit.insuranceValue}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Insurance</p><p className="text-sm">{selectedUnit.insuranceType === 'fixed_amount' ? 'Fixed Amount' : 'Percentage of Rent'}: {selectedUnit.insuranceType === 'percentage_of_rent' ? `${selectedUnit.insuranceValue}%` : selectedUnit.insuranceValue.toLocaleString()}</p></div>
                   </div>
                 </div>
               </div>
@@ -522,11 +524,11 @@ export function UnitsPage() {
               </div>
               <div className="space-y-2">
                 <Label>Insurance Type</Label>
-                <Select value={form.insuranceType} onValueChange={(v) => setForm({ ...form, insuranceType: v as 'Fixed value' | 'Percentage of rent' })}>
+                <Select value={form.insuranceType} onValueChange={(v) => setForm({ ...form, insuranceType: v as 'fixed_amount' | 'percentage_of_rent' })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {INS_TYPES.map((t) => (
-                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                      <SelectItem key={t} value={t}>{t === 'fixed_amount' ? 'Fixed Amount' : 'Percentage of Rent'}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
