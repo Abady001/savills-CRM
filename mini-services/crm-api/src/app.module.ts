@@ -1,0 +1,11 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from './common/auth/auth.module';
+import { MallsModule } from './modules/malls/malls.module';
+import { FloorsModule } from './modules/floors/floors.module';
+import { UnitsModule } from './modules/units/units.module';
+import { PrismaModule } from './prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule, AuthModule, MallsModule, FloorsModule, UnitsModule],
+})
+export class AppModule {}

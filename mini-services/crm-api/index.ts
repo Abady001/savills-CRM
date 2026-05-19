@@ -1,0 +1,50 @@
+import 'reflect-metadata';
+
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe, Logger } from '@nestjs/common';
+import { AppModule } from './src/app.module';
+import { HttpExceptionFilter } from './src/common/filters/http-exception.filter';
+
+async function bootstrap() {
+  const logger = new Logger('Bootstrap');
+  const PORT = parseInt(process.env.PORT || '3001', 10);
+
+  const app = await NestFactory.create(AppModule, {
+    logger: ['error', 'warn', 'log', 'debug'],
+  });
+
+  // Global prefix
+  // No global prefix - endpoints are /auth/*, /malls/*, /units/*, etc.
+
+  // CORS
+  app.enableCors({
+    origin: '*',
+    credentials: true,
+  });
+
+  // Global validation pipe
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      // Note: forbidNonWhitelisted disabled because the Caddy gateway
+      // injects XTransformPort query param into all requests
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
+    }),
+  );
+
+  // Global exception filter
+  app.useGlobalFilters(new HttpExceptionFilter());
+
+  await app.listen(PORT);
+
+  logger.log(`🚀 Mall CRM API running on http://localhost:${PORT}`);
+  logger.log(`📖 API docs: http://localhost:${PORT}/auth/login`);
+}
+
+bootstrap().catch((err) => {
+  console.error('Failed to start application:', err);
+  process.exit(1);
+});

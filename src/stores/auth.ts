@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import type { User, LoginResponse } from '@/types';
+import type { User } from '@/types';
+
+interface LoginData {
+  accessToken: string;
+  user: User;
+}
 
 interface AuthState {
   user: User | null;
@@ -19,29 +24,31 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
 
   login: async (email: string, password: string) => {
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(`/auth/login?XTransformPort=3001`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
 
-    const data = await res.json();
+    const json = await res.json();
 
     if (!res.ok) {
-      throw new Error(data.error || 'Login failed');
+      throw new Error(json.error || 'Login failed');
     }
 
-    const loginRes = data as LoginResponse;
+    // NestJS wraps in { data: { accessToken, user } }
+    const loginData: LoginData = json.data;
+
     set({
-      user: loginRes.user,
-      token: loginRes.token,
+      user: loginData.user,
+      token: loginData.accessToken,
       isAuthenticated: true,
       isLoading: false,
     });
 
     if (typeof window !== 'undefined') {
-      localStorage.setItem('crm_token', loginRes.token);
-      localStorage.setItem('crm_user', JSON.stringify(loginRes.user));
+      localStorage.setItem('crm_token', loginData.accessToken);
+      localStorage.setItem('crm_user', JSON.stringify(loginData.user));
     }
   },
 

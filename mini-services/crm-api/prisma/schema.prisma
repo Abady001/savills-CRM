@@ -1,0 +1,86 @@
+// ============================================================
+// Mall CRM - Prisma Schema
+// ============================================================
+// SANDBOX: Using SQLite (provider = "sqlite", url = "file:./dev.db")
+// PRODUCTION: Switch to provider = "postgresql" and use @default(uuid())
+//   for all id fields. Also change @default(cuid()) to @default(uuid()).
+//   String is used for UUID fields to maintain PostgreSQL compatibility.
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // PRODUCTION: Change to "postgresql" and use env("CRM_DATABASE_URL")
+  provider = "sqlite"
+  url      = env("CRM_DATABASE_URL")
+}
+
+model User {
+  // PRODUCTION: @id @default(uuid())
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("Viewer") // Admin, Sales, Sales Manager, Finance, Viewer
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Mall {
+  // PRODUCTION: @id @default(uuid())
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  address     String
+  description String?
+  hasFloors   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  floors Floor[]
+  units  Unit[]
+}
+
+model Floor {
+  // PRODUCTION: @id @default(uuid())
+  id          String   @id @default(cuid())
+  mallId      String
+  name        String
+  floorNumber Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  units Unit[]
+
+  @@unique([mallId, floorNumber])
+}
+
+model Unit {
+  // PRODUCTION: @id @default(uuid())
+  id                    String   @id @default(cuid())
+  mallId                String
+  floorId               String?
+  unitName              String
+  unitNumber            String
+  unitCode              String
+  internalArea          Float    @default(0)
+  externalArea          Float    @default(0)
+  rentPriceInternal     Float    @default(0)
+  rentPriceExternal     Float    @default(0)
+  servicePriceInternal  Float    @default(0)
+  servicePriceExternal  Float    @default(0)
+  marketingPercentage   Float    @default(0)
+  insuranceType         String   @default("Fixed value") // "Fixed value" or "Percentage of rent"
+  insuranceValue        Float    @default(0)
+  status                String   @default("Available")   // Available, Negotiation, Hold, Contracted, Unrentable
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  floor Floor? @relation(fields: [floorId], references: [id], onDelete: SetNull)
+
+  @@unique([mallId, unitCode])
+}

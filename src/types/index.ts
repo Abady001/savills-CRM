@@ -5,11 +5,8 @@ export interface User {
   email: string;
   name: string;
   role: UserRole;
-}
-
-export interface LoginResponse {
-  token: string;
-  user: User;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Mall {
