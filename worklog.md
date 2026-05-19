@@ -95,3 +95,24 @@ Stage Summary:
 | POST | /units | Yes | Yes |
 | PATCH | /units/:id | Yes | Yes |
 | DELETE | /units/:id | Yes | Yes |
+
+---
+Task ID: 4
+Agent: Sprint 1.5 Implementation
+Task: Sprint 1.5 — Inventory Commercial Hardening & Readiness
+
+Work Log:
+- Comprehensive audit of all Sprint 1.5 items across backend and frontend
+- **Item 1 (Unit Search)**: Backend fully implemented (search across unitName/unitNumber/unitCode + mallId/floorId/status filters). Found critical frontend bug: `useCallback` with empty deps `[]` caused stale closures — search/filters were broken in the UI. Fixed by adding `[search, filterMall, filterFloor, filterStatus]` to dependency array.
+- **Item 2 (Marketing Percentage)**: Backend DTOs already enforce `@Min(0) @Max(100)` on both CreateUnitDto and UpdateUnitDto. Added `max="100"` HTML attribute and inline validation hint to frontend input.
+- **Item 3 (Insurance Validation)**: Backend DTOs enforce `@IsIn(['fixed_amount', 'percentage_of_rent'])` and `@Min(0)`. Service-level validation enforces `insurance_value <= 100` for `percentage_of_rent` type. Both create and update paths validated. All tests passing.
+- **Item 4 (Unit Detail View)**: All required commercial fields already visible in detail drawer: Mall, Floor, Unit name/number/code, Internal/External area, Rent rates (internal/external), Service rates (internal/external), Marketing %, Insurance type+value, Status. No changes needed.
+- **Item 5 (Optional UI)**: Unit counts per mall and floor already displayed. "View Units" shortcut from mall detail existed but didn't pre-filter. Floor "Units" shortcut used sessionStorage but units page didn't read it. Fixed both: mall shortcut now sets `crm_mall_filter` in sessionStorage, floor shortcut sets both `crm_mall_filter` and `crm_floor_filter`, and units page reads these on mount.
+- All tests verified: 66/66 Sprint 1, 23/23 Sprint 1.5
+- Zero ESLint errors
+
+Stage Summary:
+- 1 critical bug fixed (frontend search/filter stale closures)
+- 3 frontend improvements (marketing % max, mall/floor view units shortcuts)
+- 0 backend changes needed (all validation rules already in place)
+- 89/89 total tests passing (66 Sprint 1 + 23 Sprint 1.5)

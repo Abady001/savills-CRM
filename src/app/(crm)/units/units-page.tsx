@@ -49,13 +49,27 @@ export function UnitsPage() {
   const { user } = useAuthStore();
   const isAdmin = user?.role === 'Admin';
 
+  // Read pre-set filters from sessionStorage (set by mall/floor detail pages)
+  const [initialMallFilter] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    const mallId = sessionStorage.getItem('crm_mall_filter');
+    if (mallId) sessionStorage.removeItem('crm_mall_filter');
+    return mallId || '';
+  });
+  const [initialFloorFilter] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    const floorId = sessionStorage.getItem('crm_floor_filter');
+    if (floorId) sessionStorage.removeItem('crm_floor_filter');
+    return floorId || '';
+  });
+
   const [units, setUnits] = useState<Unit[]>([]);
   const [malls, setMalls] = useState<Mall[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [filterMall, setFilterMall] = useState('');
-  const [filterFloor, setFilterFloor] = useState('');
+  const [filterMall, setFilterMall] = useState(initialMallFilter);
+  const [filterFloor, setFilterFloor] = useState(initialFloorFilter);
   const [filterStatus, setFilterStatus] = useState('');
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -85,11 +99,11 @@ export function UnitsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [search, filterMall, filterFloor, filterStatus]);
 
   useEffect(() => {
     fetchData();
-  }, [fetchData, search, filterMall, filterFloor, filterStatus]);
+  }, [fetchData]);
 
   useEffect(() => {
     if (filterMall) {
@@ -520,7 +534,8 @@ export function UnitsPage() {
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label>Marketing %</Label>
-                <Input type="number" min="0" step="0.1" value={form.marketingPercentage || ''} onChange={(e) => setForm({ ...form, marketingPercentage: parseFloat(e.target.value) || 0 })} />
+                <Input type="number" min="0" max="100" step="0.1" value={form.marketingPercentage || ''} onChange={(e) => setForm({ ...form, marketingPercentage: parseFloat(e.target.value) || 0 })} />
+                {form.marketingPercentage > 100 && <p className="text-xs text-destructive">Value must be 0–100</p>}
               </div>
               <div className="space-y-2">
                 <Label>Insurance Type</Label>

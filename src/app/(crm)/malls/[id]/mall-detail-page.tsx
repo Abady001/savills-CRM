@@ -150,7 +150,7 @@ export function MallDetailPage() {
         </div>
         <Badge variant="outline" className="font-mono">{mall.code}</Badge>
         <Button variant="outline" size="sm" asChild>
-          <Link href="/units">
+          <Link href="/units" onClick={() => { sessionStorage.setItem('crm_mall_filter', mallId); }}>
             <Eye className="w-4 h-4 mr-1" />
             View Units
           </Link>
@@ -255,7 +255,7 @@ export function MallDetailPage() {
                       <div className="flex items-center gap-2">
                         {(floor._count?.units || 0) > 0 && (
                           <Button variant="ghost" size="sm" className="h-7 text-xs" asChild>
-                            <Link href="/units" onClick={() => { sessionStorage.setItem('crm_floor_filter', floor.id); }}>
+                            <Link href="/units" onClick={() => { sessionStorage.setItem('crm_mall_filter', mallId); sessionStorage.setItem('crm_floor_filter', floor.id); }}>
                               <Eye className="w-3 h-3 mr-1" />
                               Units
                             </Link>
