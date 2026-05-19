@@ -116,3 +116,91 @@ Stage Summary:
 - 3 frontend improvements (marketing % max, mall/floor view units shortcuts)
 - 0 backend changes needed (all validation rules already in place)
 - 89/89 total tests passing (66 Sprint 1 + 23 Sprint 1.5)
+
+---
+Task ID: 5
+Agent: Sprint 2 Backend
+Task: Sprint 2 — Leads, Lead Interests, Reservations backend modules
+
+Work Log:
+- Extended Prisma schema with 4 new models: Lead, LeadUnitInterest, Reservation, ReservationUnit
+- Added relations to existing User and Unit models
+- Created LeadsModule with full CRUD + search/filters + lead unit interests (add/remove)
+- Created ReservationsModule with CRUD + cancel endpoint + conflict prevention
+- Implemented reservation number generation (RES-YYYYMMDD-XXXX)
+- Added Sprint 2 seed data (Sales Manager user, 3 leads, lead interests, 1 reservation)
+- Registered new modules in AppModule
+- Pushed schema and seeded database
+- Verified all 10 new endpoints via curl tests (leads: 7 endpoints, reservations: 5 endpoints)
+- Fixed missing IsNotEmpty import in UpdateLeadDto
+
+Stage Summary:
+- 4 new Prisma models created
+- 10 new API endpoints (7 leads + 5 reservations)
+- Reservation conflict prevention implemented with date overlap detection
+
+---
+Task ID: 6
+Agent: Sprint 2 Full Implementation
+Task: Sprint 2 — Sales CRM, Lead Interests & Temporary Reservations (complete)
+
+Work Log:
+- Phase 1: Audited existing Sprint 1/1.5 codebase, preserved all architecture
+- Phase 2: Extended Prisma schema with Lead, LeadUnitInterest, Reservation, ReservationUnit models
+  - Added relations to User (leadsAssigned, reservations) and Unit (leadInterests, reservationUnits)
+  - Added Sprint 2 seed data: Sales Manager user, 3 leads, lead interests, 1 active reservation
+- Phase 3: Created LeadsModule (DTOs, service, controller) — 7 endpoints
+  - GET/POST/GET/:id/PATCH/:id/DELETE/:id for leads
+  - POST /leads/:id/interests and DELETE /leads/:id/interests/:interestId
+  - Search by name/phone/email, filter by status/assignedTo
+  - Role-based access: Admin full CRUD, Sales/Sales Manager create/read/update, Finance/Viewer read-only
+- Phase 4: Lead Interests implemented within LeadsModule
+  - Add unit interest with duplicate prevention (unique constraint + 409 on conflict)
+  - Remove interest with ownership validation
+- Phase 5: Created ReservationsModule (DTOs, service, controller) — 5 endpoints
+  - GET/POST/GET/:id/PATCH/:id for reservations + POST /:id/cancel
+  - Reservation number generation (RES-YYYYMMDD-XXXX, retry on collision)
+  - Conflict prevention: date overlap detection for active reservations
+  - Cancel endpoint changes status, releases unit holds
+  - Transactional creation with reservation + reservationUnits
+- Phase 6: Built frontend pages following existing patterns
+  - Leads list page with search, status/assigned-to filters, create/edit dialogs, detail drawer
+  - Lead detail page with tabs (Details, Interests), unit interest add/remove
+  - Reservations list page with status filter, create/edit dialogs, unit multi-select, cancel action
+  - Reservation detail page with full info display
+  - Updated CRM layout navigation (Leads, Reservations), Sprint badge → "Sprint 2"
+  - Added TypeScript types for Lead, LeadUnitInterest, Reservation, ReservationUnit
+- Phase 7: Created 61 automated Sprint 2 integration tests (all pass)
+  - Leads CRUD (15 tests), Lead Interests (7 tests), Reservations CRUD (13 tests)
+  - Conflict Prevention (4 tests), Cancellation (3 tests), Role Permissions (13 tests)
+  - Regression: Sprint 1 = 66/66, Sprint 1.5 = 23/23
+- Zero ESLint errors
+
+Stage Summary:
+- 4 new Prisma models, 10 new API endpoints (26 total)
+- 61/61 Sprint 2 tests, 66/66 Sprint 1 tests, 23/23 Sprint 1.5 tests
+- 150 total automated tests, 501 assertions
+- Full frontend for Leads and Reservations
+- Permission system extended across all new modules
+- Seed data includes Sprint 2 test scenarios
+
+### Sprint 2 Test Credentials
+- Admin: admin@mallcrm.com / Admin@123
+- Sales: sales@mallcrm.com / Sales@123
+- Sales Manager: salesmgr@mallcrm.com / SalesMgr@123
+
+### Sprint 2 API Endpoints (10 new, 26 total)
+| Method | Endpoint | Auth | Roles |
+|--------|----------|------|-------|
+| GET | /leads | Yes | Any |
+| POST | /leads | Yes | Admin, Sales, Sales Manager |
+| GET | /leads/:id | Yes | Any |
+| PATCH | /leads/:id | Yes | Admin, Sales, Sales Manager |
+| DELETE | /leads/:id | Yes | Admin |
+| POST | /leads/:id/interests | Yes | Admin, Sales, Sales Manager |
+| DELETE | /leads/:id/interests/:interestId | Yes | Admin, Sales, Sales Manager |
+| GET | /reservations | Yes | Any |
+| POST | /reservations | Yes | Admin, Sales, Sales Manager |
+| GET | /reservations/:id | Yes | Any |
+| PATCH | /reservations/:id | Yes | Admin, Sales, Sales Manager |
+| POST | /reservations/:id/cancel | Yes | Admin, Sales, Sales Manager |

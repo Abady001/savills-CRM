@@ -19,13 +19,16 @@ datasource db {
 
 model User {
   // PRODUCTION: @id @default(uuid())
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         String   @default("Viewer") // Admin, Sales, Sales Manager, Finance, Viewer
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String   @id @default(cuid())
+  name            String
+  email           String   @unique
+  passwordHash    String
+  role            String   @default("Viewer") // Admin, Sales, Sales Manager, Finance, Viewer
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  leadsAssigned   Lead[]
+  reservations    Reservation[]
 }
 
 model Mall {
@@ -79,8 +82,80 @@ model Unit {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
-  floor Floor? @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  mall              Mall               @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  floor             Floor?             @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  leadInterests     LeadUnitInterest[]
+  reservationUnits  ReservationUnit[]
 
   @@unique([mallId, unitCode])
+}
+
+model Lead {
+  id                String   @id @default(cuid())
+  name              String
+  phone             String
+  email             String?
+  source            String?
+  requestedActivity String?
+  status            String   @default("new") // new, follow_up, quotation, preliminary_reservation, contracted, rejected
+  assignedTo        String?
+  notes             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  assignedToUser    User?             @relation(fields: [assignedTo], references: [id])
+  interests         LeadUnitInterest[]
+  reservations      Reservation[]
+
+  @@index([status])
+  @@index([assignedTo])
+}
+
+model LeadUnitInterest {
+  id           String   @id @default(cuid())
+  leadId       String
+  unitId       String
+  interestNote String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([leadId, unitId])
+}
+
+model Reservation {
+  id                String   @id @default(cuid())
+  reservationNumber String   @unique
+  leadId            String?
+  clientId          String?
+  startDate         DateTime
+  holdUntil         DateTime
+  status            String   @default("active") // active, expired, cancelled, converted
+  notes             String?
+  createdBy         String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  lead     Lead?            @relation(fields: [leadId], references: [id])
+  units    ReservationUnit[]
+  creator  User             @relation(fields: [createdBy], references: [id])
+
+  @@index([status])
+  @@index([leadId])
+  @@index([createdBy])
+}
+
+model ReservationUnit {
+  id            String   @id @default(cuid())
+  reservationId String
+  unitId        String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([reservationId, unitId])
 }

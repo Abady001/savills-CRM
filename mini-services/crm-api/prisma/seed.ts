@@ -8,7 +8,11 @@ const prisma = new PrismaClient({
 async function main() {
   console.log('🌱 Seeding Mall CRM database...\n');
 
-  // Clean existing data
+  // Clean existing data (order matters due to foreign keys)
+  await prisma.reservationUnit.deleteMany();
+  await prisma.reservation.deleteMany();
+  await prisma.leadUnitInterest.deleteMany();
+  await prisma.lead.deleteMany();
   await prisma.unit.deleteMany();
   await prisma.floor.deleteMany();
   await prisma.mall.deleteMany();
@@ -152,10 +156,117 @@ async function main() {
   console.log(`   ${unit2.unitName} (${unit2.unitCode}) - ${unit2.status}`);
   console.log(`   ${unit3.unitName} (${unit3.unitCode}) - ${unit3.status}\n`);
 
-  console.log('🎉 Seed completed successfully!');
-  console.log('\n--- Test Credentials ---');
+  // --- Sprint 2 Seed Data ---
+
+  // Create Sales Manager user
+  const salesMgrPassword = await bcrypt.hash('SalesMgr@123', 10);
+  const salesMgr = await prisma.user.create({
+    data: {
+      name: 'Sales Manager User',
+      email: 'salesmgr@mallcrm.com',
+      passwordHash: salesMgrPassword,
+      role: 'Sales Manager',
+    },
+  });
+
+  console.log('✅ Sales Manager created:');
+  console.log(`   Sales Manager: ${salesMgr.email} (SalesMgr@123)\n`);
+
+  // Create leads
+  const lead1 = await prisma.lead.create({
+    data: {
+      name: 'Ahmed Enterprises',
+      phone: '+20 100 123 4567',
+      email: 'contact@ahmed-enterprises.com',
+      source: 'Website',
+      requestedActivity: 'Retail',
+      status: 'quotation',
+      assignedTo: sales.id,
+      notes: 'Interested in ground floor units at CPM',
+    },
+  });
+
+  const lead2 = await prisma.lead.create({
+    data: {
+      name: 'Nadia Fashion Group',
+      phone: '+20 100 987 6543',
+      email: 'info@nadia-fashion.com',
+      source: 'Referral',
+      requestedActivity: 'Fashion',
+      status: 'new',
+      assignedTo: salesMgr.id,
+    },
+  });
+
+  const lead3 = await prisma.lead.create({
+    data: {
+      name: 'TechZone Solutions',
+      phone: '+20 111 555 7777',
+      status: 'follow_up',
+      notes: 'Looking for larger units, may need 200+ sqm',
+    },
+  });
+
+  console.log('✅ Leads created:');
+  console.log(`   ${lead1.name} (${lead1.status})`);
+  console.log(`   ${lead2.name} (${lead2.status})`);
+  console.log(`   ${lead3.name} (${lead3.status})\n`);
+
+  // Add lead unit interests
+  const unitGF002 = await prisma.unit.findFirst({ where: { unitCode: 'CPM-GF-002' } });
+  const unitGF001 = await prisma.unit.findFirst({ where: { unitCode: 'CPM-GF-001' } });
+
+  if (unitGF002) {
+    await prisma.leadUnitInterest.create({
+      data: { leadId: lead1.id, unitId: unitGF002.id, interestNote: 'Ground floor retail space' },
+    });
+  }
+  if (unitGF001) {
+    await prisma.leadUnitInterest.create({
+      data: { leadId: lead1.id, unitId: unitGF001.id, interestNote: 'Premium location' },
+    });
+  }
+  if (unitGF001) {
+    await prisma.leadUnitInterest.create({
+      data: { leadId: lead2.id, unitId: unitGF001.id, interestNote: 'Luxury retail' },
+    });
+  }
+
+  console.log('✅ Lead unit interests created\n');
+
+  // Create a reservation
+  const now = new Date();
+  const startDate = new Date(now);
+  startDate.setDate(startDate.getDate() + 1);
+  const holdUntil = new Date(startDate);
+  holdUntil.setDate(holdUntil.getDate() + 7);
+
+  if (unitGF002) {
+    const resNum = `RES-${startDate.toISOString().slice(0, 10).replace(/-/g, '')}-0001`;
+    const reservation = await prisma.reservation.create({
+      data: {
+        reservationNumber: resNum,
+        leadId: lead1.id,
+        startDate: startDate,
+        holdUntil: holdUntil,
+        status: 'active',
+        notes: 'Temporary hold while quotation is prepared',
+        createdBy: sales.id,
+        units: {
+          create: { unitId: unitGF002.id },
+        },
+      },
+    });
+    console.log(`✅ Reservation created: ${reservation.reservationNumber}`);
+  }
+
+  console.log('\n🎉 Sprint 2 seed completed successfully!');
+  console.log('\n--- Sprint 2 Test Credentials ---');
+  console.log('Sales Manager: salesmgr@mallcrm.com / SalesMgr@123');
+  console.log('\n--- All Test Credentials ---');
   console.log('Admin: admin@mallcrm.com / Admin@123');
   console.log('Sales: sales@mallcrm.com / Sales@123');
+  console.log('Sales Manager: salesmgr@mallcrm.com / SalesMgr@123');
 }
 
 main()

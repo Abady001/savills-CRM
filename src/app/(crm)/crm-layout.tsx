@@ -20,11 +20,15 @@ import {
   Loader2,
   Menu,
   X,
+  Users,
+  CalendarClock,
 } from 'lucide-react';
 
 const navItems = [
   { href: '/malls', label: 'Malls', icon: Building2 },
   { href: '/units', label: 'Units', icon: MapPin },
+  { href: '/leads', label: 'Leads', icon: Users },
+  { href: '/reservations', label: 'Reservations', icon: CalendarClock },
 ];
 
 export function CrmLayout({ children }: { children: React.ReactNode }) {
@@ -169,7 +173,7 @@ export function CrmLayout({ children }: { children: React.ReactNode }) {
           </Button>
           <div className="flex-1" />
           <Badge variant="outline" className="text-xs">
-            Sprint 1
+            Sprint 2
           </Badge>
         </header>
 
