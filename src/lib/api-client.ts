@@ -1,7 +1,22 @@
-// API client for Mall CRM NestJS backend
-// All requests route through the Caddy gateway to the NestJS mini-service on port 3001
+// =============================================================================
+// Mall CRM - API Client
+// =============================================================================
+// Handles communication with the NestJS backend.
+//
+// SANDBOX: Requests route through the Caddy gateway (XTransformPort=3001).
+//          This is a sandbox-specific transport workaround.
+//
+// PRODUCTION: Set NEXT_PUBLIC_API_URL to the NestJS backend URL (e.g.,
+//             https://api.mallcrm.com). The XTransformPort parameter and
+//             Caddy gateway are NOT used in production.
+//             Example: NEXT_PUBLIC_API_URL=https://api.mallcrm.com
+// =============================================================================
 
-const API_BASE = '';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+
+// Sandbox gateway transport (only active when no production URL is configured)
+const SANDBOX_PORT = 3001;
+const USE_SANDBOX_GATEWAY = !process.env.NEXT_PUBLIC_API_URL;
 
 export interface ApiResponse<T> {
   data: T;
@@ -15,10 +30,19 @@ export interface ApiError {
   path?: string;
 }
 
+function buildUrl(path: string): string {
+  if (USE_SANDBOX_GATEWAY) {
+    // Sandbox: route through Caddy gateway to NestJS mini-service
+    return `${API_BASE}${path}?XTransformPort=${SANDBOX_PORT}`;
+  }
+  // Production: direct URL to NestJS backend
+  return `${API_BASE}${path}`;
+}
+
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = typeof window !== 'undefined' ? localStorage.getItem('crm_token') : null;
 
-  const url = `${API_BASE}${path}?XTransformPort=3001`;
+  const url = buildUrl(path);
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',

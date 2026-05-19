@@ -6,7 +6,8 @@
     "dev": "bun --hot index.ts",
     "prisma:push": "bunx prisma db push",
     "prisma:generate": "bunx prisma generate",
-    "seed": "bun run prisma/seed.ts"
+    "seed": "bun run prisma/seed.ts",
+    "test": "bun test"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

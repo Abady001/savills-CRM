@@ -1,0 +1,79 @@
+// ============================================================
+// Mall CRM - Prisma Schema (PostgreSQL)
+// ============================================================
+// PRODUCTION: Uses PostgreSQL with uuid() for all id fields.
+//   Replace prisma/schema.prisma with this file to switch.
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("CRM_DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.Text
+  email        String   @unique
+  passwordHash String
+  role         String   @default("Viewer") // Admin, Sales, Sales Manager, Finance, Viewer
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Mall {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.Text
+  code        String   @unique
+  address     String   @db.Text
+  description String?  @db.Text
+  hasFloors   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  floors Floor[]
+  units  Unit[]
+}
+
+model Floor {
+  id          String   @id @default(uuid()) @db.Uuid
+  mallId      String   @db.Uuid
+  name        String   @db.Text
+  floorNumber Int      @db.SmallInt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  units Unit[]
+
+  @@unique([mallId, floorNumber])
+}
+
+model Unit {
+  id                    String   @id @default(uuid()) @db.Uuid
+  mallId                String   @db.Uuid
+  floorId               String?  @db.Uuid
+  unitName              String   @db.Text
+  unitNumber            String   @db.Text
+  unitCode              String
+  internalArea          Float    @default(0)
+  externalArea          Float    @default(0)
+  rentPriceInternal     Float    @default(0)
+  rentPriceExternal     Float    @default(0)
+  servicePriceInternal  Float    @default(0)
+  servicePriceExternal  Float    @default(0)
+  marketingPercentage   Float    @default(0)
+  insuranceType         String   @default("Fixed value") // "Fixed value" or "Percentage of rent"
+  insuranceValue        Float    @default(0)
+  status                String   @default("Available")   // Available, Negotiation, Hold, Contracted, Unrentable
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  floor Floor? @relation(fields: [floorId], references: [id], onDelete: SetNull)
+
+  @@unique([mallId, unitCode])
+}

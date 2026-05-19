@@ -1,6 +1,23 @@
 import { create } from 'zustand';
 import type { User } from '@/types';
 
+// ─── API URL configuration ───────────────────────────────────────────────────
+// SANDBOX: Uses Caddy gateway (XTransformPort=3001) for routing
+// PRODUCTION: Set NEXT_PUBLIC_API_URL env var (e.g., https://api.mallcrm.com)
+const API_BASE = typeof window !== 'undefined'
+  ? (process.env.NEXT_PUBLIC_API_URL || '')
+  : '';
+const USE_SANDBOX = !process.env.NEXT_PUBLIC_API_URL;
+
+function apiUrl(path: string): string {
+  if (USE_SANDBOX) {
+    return `${path}?XTransformPort=3001`;
+  }
+  return `${API_BASE}${path}`;
+}
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
 interface LoginData {
   accessToken: string;
   user: User;
@@ -17,6 +34,10 @@ interface AuthState {
   setUser: (user: User) => void;
 }
 
+// ─── Contract: POST /auth/login response ─────────────────────────────────────
+// Success (200): { data: { accessToken: string, user: User } }
+// Error:        { error: string, statusCode: number, details?: string }
+
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
@@ -24,7 +45,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
 
   login: async (email: string, password: string) => {
-    const res = await fetch(`/auth/login?XTransformPort=3001`, {
+    const res = await fetch(apiUrl('/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
