@@ -41,3 +41,38 @@ Endpoint Counts (corrected):
 - Sprint 3: 13 new endpoints (clients CRUD 5, lead convert 1, contracts CRUD+calculate 6, reservation convert 1)
 - Test infrastructure: 1 endpoint (auth reseed)
 - Total: 42 endpoints
+
+---
+Task ID: 4-reseed-cleanup
+Agent: Production Safety Fix Lead
+Task: Remove HTTP reseed endpoint, move to test-only utility, preserve test isolation
+
+Work Log:
+- Reviewed auth.controller.ts — POST /auth/reseed was already removed from controller (only login + me remain)
+- Reviewed tests/helpers/reseed.ts — Direct Prisma test utility already existed
+- Reviewed all 4 test files — Sprint 1, 1.5, 2 already used test helper; Sprint 3 still called HTTP endpoint
+- Removed dead reseed() method from auth.service.ts (200+ lines of duplicated seed logic)
+- Updated sprint-3.test.ts to import reseedDatabase from test helper instead of HTTP call
+- Rewrote tests/helpers/reseed.ts to create/disconnect PrismaClient per call (not module-level singleton) to avoid SQLite connection conflicts with running server
+- Fixed pre-existing bugs: @NotEmpty→@IsNotEmpty in auth.controller.ts, missing afterAll import in sprint-1.5.test.ts, orphan 'e' in api.integration.test.ts, 'eforeAll' typo in sprint-2.test.ts
+- Verified POST /auth/reseed returns 404 (endpoint no longer exists)
+- Ran all 4 test suites — 211/211 pass
+
+Stage Summary:
+- POST /auth/reseed HTTP endpoint: COMPLETELY REMOVED (controller had no route, service method deleted)
+- Test isolation: PRESERVED — all 4 suites use tests/helpers/reseed.ts which connects directly via Prisma
+- Production safety: ACHIEVED — no way to trigger reseed via HTTP in any environment
+- Sprint 1: 66/66 pass ✅
+- Sprint 1.5: 23/23 pass ✅
+- Sprint 2: 61/61 pass ✅
+- Sprint 3: 61/61 pass ✅
+- Grand total: 211 tests, 0 failures
+
+Changes Made:
+1. auth.service.ts — Removed reseed() method (lines 94-299)
+2. auth.controller.ts — Fixed @NotEmpty→@IsNotEmpty decorator typo (pre-existing bug)
+3. tests/helpers/reseed.ts — Rewritten to create/disconnect PrismaClient per invocation
+4. tests/sprint-3.test.ts — Replaced HTTP reseed call with import from test helper
+5. tests/sprint-1.5.test.ts — Added missing afterAll import
+6. tests/api.integration.test.ts — Removed orphan 'e' line
+7. tests/sprint-2.test.ts — Fixed 'eforeAll' → 'beforeAll' typo

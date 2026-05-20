@@ -108,7 +108,7 @@ async function cleanup() {
 }
 
 // ─── Test Isolation: Reseed database before all tests ─────────────────
-eforeAll(async () => {
+beforeAll(async () => {
   await reseedDatabase();
 });
 

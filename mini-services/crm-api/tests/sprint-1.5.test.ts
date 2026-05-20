@@ -12,7 +12,7 @@
  *   - Run with: bun test tests/sprint-1.5.test.ts
  */
 
-import { describe, test, expect, beforeAll } from 'bun:test';
+import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { reseedDatabase } from './helpers/reseed';
 
 const API = 'http://127.0.0.1:3001';

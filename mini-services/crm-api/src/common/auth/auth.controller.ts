@@ -6,7 +6,7 @@ import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 class LoginDto {
   @IsEmail()
-  @NotEmpty()
+  @IsNotEmpty()
   email!: string;
 
   @IsString()

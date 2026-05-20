@@ -28,7 +28,6 @@ let seedFloorId: string; // Ground Floor of CPM (has units)
 let seedFloorB1Id: string; // Basement 1 of CPM (has units)
 
 // ─── Test Isolation: Reseed database before all tests ─────────────────
-e
 beforeAll(async () => {
   await reseedDatabase();
 });
