@@ -136,6 +136,6 @@ Note: `PATCH /contracts/payment-schedules/:id` also exists as a backward-compati
 | GET | `/dashboard/upcoming-dues` | Any | Unpaid schedule rows (query: days) |
 | GET | `/dashboard/pending-approvals` | Any | Pending approval contracts |
 
-## Total Endpoints: 58+
+## Total Endpoints: 63 unique business API endpoints (65 total registered routes including 2 backward-compatible aliases from Sprint 4)
 
 "SM" = Sales Manager in the Roles column.
