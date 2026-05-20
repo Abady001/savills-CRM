@@ -13,15 +13,31 @@ Work Log:
 - Verified lead conversion does NOT change lead status (Issue #4)
 - Verified reservation→contract requires explicit clientId or existing lead client, no silent auto-creation (Issue #5)
 - Verified reservation↔contract is one-to-one via @@unique([reservationId]) on Contract + converted status check (Issue #6)
-- Recounted all API endpoints: 42 public endpoints (16 Sprint 1 + 13 Sprint 2 + 13 Sprint 3)
-- Ran full regression: all 4 suites pass with 0 failures
+
+Work Log (Verification Pass):
+- Re-ran all 4 test suites from clean state after server restart
+- Confirmed all tests pass with 0 failures in every suite
+- Recounted all API endpoints by exhaustive audit of 8 controller files
+- Corrected endpoint count: 16 Sprint 1 + 12 Sprint 2 + 13 Sprint 3 + 1 test infra = 42 total
+- Previous report's "10 new → 26 total" was incorrect; correct is "13 new Sprint 3 → 41 total (42 with reseed)"
+- Previous worklog's "13 Sprint 2" was incorrect; correct Sprint 2 count is 12
 
 Stage Summary:
 - Sprint 1: 66/66 pass
 - Sprint 1.5: 23/23 pass
-- Sprint 2: 61/61 pass (up from 52/61)
-- Sprint 3: 60/60 pass
-- Lead conversion does NOT set lead to 'contracted' — status stays unchanged
+- Sprint 2: 61/61 pass
+- Sprint 3: 61/61 pass
+- Grand total: 211 tests, 0 failures across all sprints
+
+Business Rule Verifications:
+- Lead conversion does NOT change lead status — status stays unchanged
 - Reservation→contract requires explicit clientId or existing lead client; no auto-creation
-- Reservation→contract is one-to-one enforced by schema unique constraint and service logic
-- 42 total public API endpoints after Sprint 3 (13 new Sprint 3 endpoints)
+- Reservation→contract is one-to-one enforced by @@unique([reservationId]) on Contract model + service-level converted status check
+- clientType is a required field in convert-to-client DTO; no silent defaults
+
+Endpoint Counts (corrected):
+- Sprint 1: 16 endpoints (auth login+me, malls CRUD 5, floors CRUD 4, units CRUD 5)
+- Sprint 2: 12 endpoints (leads CRUD 7, reservations CRUD 5)
+- Sprint 3: 13 new endpoints (clients CRUD 5, lead convert 1, contracts CRUD+calculate 6, reservation convert 1)
+- Test infrastructure: 1 endpoint (auth reseed)
+- Total: 42 endpoints
