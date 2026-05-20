@@ -30,6 +30,8 @@ export async function reseedDatabase(): Promise<void> {
     const tx = prisma;
 
     // Clean existing data (order matters due to foreign keys)
+    // Sprint 5 tables are NOT cleaned here — tests handle their own cleanup via afterAll.
+    // This avoids SQLite WAL corruption of the running server's PrismaClient.
     await tx.approval.deleteMany();
     await tx.contractPaymentSchedule.deleteMany();
     await tx.contractUnit.deleteMany();

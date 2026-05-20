@@ -330,3 +330,62 @@ export const APPROVAL_STAGE_LABELS: Record<string, string> = {
   finance: 'Finance',
   management_admin: 'Management / Admin',
 };
+
+// Sprint 5 — Floor Plans
+export interface FloorPlanUnitMapping {
+  id: string;
+  floorPlanId: string;
+  unitId: string;
+  shapeCoordinatesJson: string;
+  labelPositionJson: string | null;
+  createdAt: string;
+  updatedAt: string;
+  unit?: {
+    id: string;
+    unitCode: string;
+    unitName: string;
+    unitNumber: string;
+    status: string;
+    internalArea: number;
+    mall?: { id: string; name: string; code: string };
+    floor?: { id: string; name: string; floorNumber: number };
+  };
+}
+
+export interface FloorPlan {
+  id: string;
+  mallId: string;
+  floorId: string | null;
+  fileUrl: string;
+  version: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  mall?: { id: string; name: string; code: string };
+  floor?: { id: string; name: string; floorNumber: number };
+  mappings?: FloorPlanUnitMapping[];
+}
+
+export const UNIT_STATUS_COLORS: Record<string, string> = {
+  Available: 'bg-emerald-500/20 text-emerald-700 border-emerald-500',
+  Negotiation: 'bg-yellow-500/20 text-yellow-700 border-yellow-500',
+  Hold: 'bg-amber-500/20 text-amber-700 border-amber-500',
+  Contracted: 'bg-blue-500/20 text-blue-700 border-blue-500',
+  Unrentable: 'bg-gray-500/20 text-gray-700 border-gray-500',
+};
+
+export const UNIT_STATUS_FILL: Record<string, string> = {
+  Available: 'rgba(16, 185, 129, 0.3)',
+  Negotiation: 'rgba(234, 179, 8, 0.3)',
+  Hold: 'rgba(245, 158, 11, 0.35)',
+  Contracted: 'rgba(59, 130, 246, 0.3)',
+  Unrentable: 'rgba(107, 114, 128, 0.25)',
+};
+
+export const UNIT_STATUS_STROKE: Record<string, string> = {
+  Available: '#10b981',
+  Negotiation: '#eab308',
+  Hold: '#f59e0b',
+  Contracted: '#3b82f6',
+  Unrentable: '#6b7280',
+};

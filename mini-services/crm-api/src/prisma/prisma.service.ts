@@ -7,7 +7,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 
   constructor() {
     super({
-      datasourceUrl: process.env.CRM_DATABASE_URL,
+      datasourceUrl: (process.env.CRM_DATABASE_URL || 'file:./prisma/dev.db') + '?busy_timeout=5000&connection_limit=1',
       log: [
         { emit: 'event', level: 'query' },
       ],
@@ -29,4 +29,5 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     await this.$disconnect();
     this.logger.log('Database disconnected');
   }
+
 }

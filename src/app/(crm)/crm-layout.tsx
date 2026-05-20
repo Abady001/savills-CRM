@@ -25,11 +25,15 @@ import {
   Briefcase,
   FileText,
   ClipboardCheck,
+  LayoutDashboard,
+  Map,
 } from 'lucide-react';
 
 const navItems = [
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/malls', label: 'Malls', icon: Building2 },
   { href: '/units', label: 'Units', icon: MapPin },
+  { href: '/floor-plans', label: 'Floor Plans', icon: Map },
   { href: '/leads', label: 'Leads', icon: Users },
   { href: '/reservations', label: 'Reservations', icon: CalendarClock },
   { href: '/clients', label: 'Clients', icon: Briefcase },
@@ -179,7 +183,7 @@ export function CrmLayout({ children }: { children: React.ReactNode }) {
           </Button>
           <div className="flex-1" />
           <Badge variant="outline" className="text-xs">
-            Sprint 4
+            Sprint 5
           </Badge>
         </header>
 

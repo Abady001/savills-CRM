@@ -43,8 +43,9 @@ model Mall {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  floors Floor[]
-  units  Unit[]
+  floors     Floor[]
+  units      Unit[]
+  floorPlans FloorPlan[]
 }
 
 model Floor {
@@ -56,8 +57,9 @@ model Floor {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
-  units Unit[]
+  mall       Mall        @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  units      Unit[]
+  floorPlans FloorPlan[]
 
   @@unique([mallId, floorNumber])
 }
@@ -88,6 +90,7 @@ model Unit {
   leadInterests     LeadUnitInterest[]
   reservationUnits  ReservationUnit[]
   contractUnits     ContractUnit[]
+  floorPlanUnits    FloorPlanUnit[]
 
   @@unique([mallId, unitCode])
 }
@@ -276,4 +279,42 @@ model Approval {
   @@index([contractId])
   @@index([approvalStage])
   @@index([status])
+}
+
+// Sprint 5 — Floor Plans
+model FloorPlan {
+  id        String   @id @default(cuid())
+  mallId    String
+  floorId   String?
+  fileUrl   String
+  version   Int      @default(1)
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  mall    Mall              @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  floor   Floor?            @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  mappings FloorPlanUnit[]
+
+  @@index([mallId])
+  @@index([floorId])
+  @@index([isActive])
+}
+
+// Sprint 5 — Floor Plan Unit Mappings
+model FloorPlanUnit {
+  id                   String   @id @default(cuid())
+  floorPlanId          String
+  unitId               String
+  shapeCoordinatesJson String   // JSON: { type: "rectangle", x, y, width, height } or polygon
+  labelPositionJson    String?  // JSON: { x, y }
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  floorPlan FloorPlan @relation(fields: [floorPlanId], references: [id], onDelete: Cascade)
+  unit      Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([floorPlanId, unitId])
+  @@index([floorPlanId])
+  @@index([unitId])
 }

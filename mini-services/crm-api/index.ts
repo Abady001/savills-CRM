@@ -1,4 +1,7 @@
 import 'reflect-metadata';
+import * as express from 'express';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
 
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
@@ -9,9 +12,12 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const PORT = parseInt(process.env.PORT || '3001', 10);
 
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['error', 'warn', 'log', 'debug'],
   });
+
+  // Serve uploaded files statically
+  app.use('/uploads', express.static(join(__dirname, 'uploads')));
 
   // Global prefix
   // No global prefix - endpoints are /auth/*, /malls/*, /units/*, etc.
