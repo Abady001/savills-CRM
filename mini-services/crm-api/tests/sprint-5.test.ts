@@ -672,53 +672,74 @@ describe('Sprint 5 - Plan-Based Unit Selection API Support', () => {
     expect(mapping.shapeCoordinatesJson).toBeTruthy();
   });
 
-  test('Reservation created with plan-selected unit IDs succeeds or validates conflict → 201/409', async () => {
-    // Create plan and map unit
+  test('Reservation created with plan-selected unit IDs succeeds → 201', async () => {
+    // ── Step 1: Find a unit guaranteed free of active reservations ──
+    const { data: ud } = await api(`/units?mallId=${seedMallId}`, { headers: auth(adminToken) });
+    const mallUnits = ud.data as any[];
+
+    // Collect unit IDs already held by active reservations
+    const { data: rd } = await api('/reservations?status=active', { headers: auth(adminToken) });
+    const reservedUnitIds = new Set<string>();
+    for (const res of (rd.data as any[])) {
+      for (const ru of (res.units || [])) {
+        reservedUnitIds.add(ru.unitId);
+      }
+    }
+
+    // Pick first mall unit not in any active reservation
+    const freeUnit = mallUnits.find((u) => !reservedUnitIds.has(u.id));
+    expect(freeUnit, `No free unit found in mall ${seedMallId} — all units have active reservations`).toBeTruthy();
+    const freeUnitId = freeUnit!.id;
+
+    // ── Step 2: Create plan and map the free unit ──
     const plan = await createPlan(seedMallId);
-    await api(`/floor-plans/${plan.id}/unit-mappings`, {
+    const { status: ms } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
         mappings: [{
-          unitId: seedUnitGF002,
+          unitId: freeUnitId,
           shapeCoordinates: { type: 'rectangle', x: 5, y: 5, width: 10, height: 10 },
         }],
       }),
     });
+    expect(ms).toBeGreaterThanOrEqual(200);
+    expect(ms).toBeLessThan(300);
 
-    // Fetch mapped unit IDs (simulating frontend selector)
+    // ── Step 3: Fetch mapped unit IDs (simulating frontend selector) ──
     const { data: pd } = await api(`/floor-plans/${plan.id}`, { headers: auth(salesToken) });
     const mappedUnitIds = pd.data.mappings.map((m: any) => m.unitId);
-    expect(mappedUnitIds.length).toBeGreaterThanOrEqual(1);
+    expect(mappedUnitIds).toContain(freeUnitId);
 
-    // Create reservation using plan-selected unit IDs
-    // Use a date range far enough in the future to avoid seed conflicts
+    // ── Step 4: Create reservation using plan-selected unit ID ──
     const futureStart = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000);
     const futureEnd = new Date(futureStart.getTime() + 7 * 24 * 60 * 60 * 1000);
     const { status, data } = await api('/reservations', {
       method: 'POST', headers: auth(salesToken),
       body: JSON.stringify({
-        unitIds: mappedUnitIds,
+        unitIds: [freeUnitId],
         startDate: futureStart.toISOString().slice(0, 10),
         holdUntil: futureEnd.toISOString().slice(0, 10),
         status: 'active',
       }),
     });
 
-    // 201 = success, 409 = conflict (seed reservation blocks the unit)
-    // Both are correct backend behavior - the plan selection UI would surface the 409
-    if (status === 201) {
-      expect(data.data.id).toBeTruthy();
-      expect(data.data.units.length).toBe(mappedUnitIds.length);
-      suiteIds.push(data.data.id);
-      // Cancel to avoid blocking future tests
-      await api(`/reservations/${data.data.id}/cancel`, {
-        method: 'POST', headers: auth(salesToken),
-      });
-    } else {
-      // If there's a conflict, it means backend validation is working correctly
-      expect(status).toBeGreaterThanOrEqual(400);
-      expect(status).toBeLessThan(500);
-    }
+    // ── Step 5: Assert deterministic 201 success ──
+    expect(status).toBe(201);
+    expect(data.data.id).toBeTruthy();
+    expect(data.data.reservationNumber).toBeTruthy();
+    expect(data.data.units.length).toBeGreaterThanOrEqual(1);
+
+    // The selected unit ID must appear in reservation units
+    const reservedUnitIdList = data.data.units.map((u: any) => u.unitId);
+    expect(reservedUnitIdList).toContain(freeUnitId);
+
+    // Track for cleanup
+    suiteIds.push(data.data.id);
+
+    // Cancel to free the unit for subsequent tests
+    await api(`/reservations/${data.data.id}/cancel`, {
+      method: 'POST', headers: auth(salesToken),
+    });
   });
 
   test('Contract created with plan-selected unit IDs succeeds → 201', async () => {
