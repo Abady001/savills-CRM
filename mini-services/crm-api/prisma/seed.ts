@@ -24,6 +24,8 @@ async function main() {
   // Create users
   const adminPassword = await bcrypt.hash('Admin@123', 10);
   const salesPassword = await bcrypt.hash('Sales@123', 10);
+  const salesMgrPassword = await bcrypt.hash('SalesMgr@123', 10);
+  const viewerPassword = await bcrypt.hash('Viewer@123', 10);
 
   const admin = await prisma.user.create({
     data: {
@@ -43,9 +45,29 @@ async function main() {
     },
   });
 
+  const salesMgr = await prisma.user.create({
+    data: {
+      name: 'Sales Manager User',
+      email: 'salesmgr@mallcrm.com',
+      passwordHash: salesMgrPassword,
+      role: 'Sales Manager',
+    },
+  });
+
+  const viewer = await prisma.user.create({
+    data: {
+      name: 'Viewer User',
+      email: 'viewer@mallcrm.com',
+      passwordHash: viewerPassword,
+      role: 'Viewer',
+    },
+  });
+
   console.log('✅ Users created:');
   console.log(`   Admin: ${admin.email} (Admin@123)`);
-  console.log(`   Sales: ${sales.email} (Sales@123)\n`);
+  console.log(`   Sales: ${sales.email} (Sales@123)`);
+  console.log(`   Sales Manager: ${salesMgr.email} (SalesMgr@123)`);
+  console.log(`   Viewer: ${viewer.email} (Viewer@123)\n`);
 
   // Create malls
   const mall1 = await prisma.mall.create({
@@ -160,20 +182,7 @@ async function main() {
   console.log(`   ${unit3.unitName} (${unit3.unitCode}) - ${unit3.status}\n`);
 
   // --- Sprint 2 Seed Data ---
-
-  // Create Sales Manager user
-  const salesMgrPassword = await bcrypt.hash('SalesMgr@123', 10);
-  const salesMgr = await prisma.user.create({
-    data: {
-      name: 'Sales Manager User',
-      email: 'salesmgr@mallcrm.com',
-      passwordHash: salesMgrPassword,
-      role: 'Sales Manager',
-    },
-  });
-
-  console.log('✅ Sales Manager created:');
-  console.log(`   Sales Manager: ${salesMgr.email} (SalesMgr@123)\n`);
+  // Users already created above.
 
   // Create leads
   const lead1 = await prisma.lead.create({
@@ -216,38 +225,28 @@ async function main() {
   console.log(`   ${lead3.name} (${lead3.status})\n`);
 
   // Add lead unit interests
-  const unitGF002 = await prisma.unit.findFirst({ where: { unitCode: 'CPM-GF-002' } });
-  const unitGF001 = await prisma.unit.findFirst({ where: { unitCode: 'CPM-GF-001' } });
-
-  if (unitGF002) {
-    await prisma.leadUnitInterest.create({
-      data: { leadId: lead1.id, unitId: unitGF002.id, interestNote: 'Ground floor retail space' },
-    });
-  }
-  if (unitGF001) {
-    await prisma.leadUnitInterest.create({
-      data: { leadId: lead1.id, unitId: unitGF001.id, interestNote: 'Premium location' },
-    });
-  }
-  if (unitGF001) {
-    await prisma.leadUnitInterest.create({
-      data: { leadId: lead2.id, unitId: unitGF001.id, interestNote: 'Luxury retail' },
-    });
-  }
+  await prisma.leadUnitInterest.create({
+    data: { leadId: lead1.id, unitId: unit2.id, interestNote: 'Ground floor retail space' },
+  });
+  await prisma.leadUnitInterest.create({
+    data: { leadId: lead1.id, unitId: unit1.id, interestNote: 'Premium location' },
+  });
+  await prisma.leadUnitInterest.create({
+    data: { leadId: lead2.id, unitId: unit1.id, interestNote: 'Luxury retail' },
+  });
 
   console.log('✅ Lead unit interests created\n');
 
-  // Create reservations
+  // Create reservation
   const now = new Date();
   const startDate = new Date(now);
   startDate.setDate(startDate.getDate() + 1);
   const holdUntil = new Date(startDate);
   holdUntil.setDate(holdUntil.getDate() + 7);
 
-  let reservation1: any = null;
-  if (unitGF002) {
+  if (unit2) {
     const resNum = `RES-${startDate.toISOString().slice(0, 10).replace(/-/g, '')}-0001`;
-    reservation1 = await prisma.reservation.create({
+    const reservation1 = await prisma.reservation.create({
       data: {
         reservationNumber: resNum,
         leadId: lead1.id,
@@ -257,7 +256,7 @@ async function main() {
         notes: 'Temporary hold while quotation is prepared',
         createdBy: sales.id,
         units: {
-          create: { unitId: unitGF002.id },
+          create: { unitId: unit2.id },
         },
       },
     });
@@ -299,23 +298,18 @@ async function main() {
   console.log(`   ${client2.name} (individual)\n`);
 
   // Create a draft contract for client1 with unit2 (GF-002)
-  if (unitGF002) {
+  if (unit2) {
     const contractDate = new Date(now);
     contractDate.setDate(contractDate.getDate() + 15);
     const contractEnd = new Date(contractDate);
     contractEnd.setMonth(contractEnd.getMonth() + 12);
 
     // Calculate pricing for unit2
-    const internalRent = unitGF002.internalArea * unitGF002.rentPriceInternal; // 200 * 280000 = 56,000,000
-    const externalRent = unitGF002.externalArea * unitGF002.rentPriceExternal; // 0 * 0 = 0
-    const totalRent = internalRent + externalRent;
-    const internalServices = unitGF002.internalArea * unitGF002.servicePriceInternal; // 200 * 35000 = 7,000,000
-    const externalServices = unitGF002.externalArea * unitGF002.servicePriceExternal; // 0
-    const totalServices = internalServices + externalServices;
-    const marketingFee = totalRent * (unitGF002.marketingPercentage / 100); // 56M * 3% = 1,680,000
-    const insurance = unitGF002.insuranceType === 'fixed_amount'
-      ? unitGF002.insuranceValue
-      : totalRent * (unitGF002.insuranceValue / 100); // fixed: 5000
+    const internalRent = unit2.internalArea * unit2.rentPriceInternal;
+    const totalRent = internalRent;
+    const totalServices = unit2.internalArea * unit2.servicePriceInternal;
+    const marketingFee = totalRent * (unit2.marketingPercentage / 100);
+    const insurance = unit2.insuranceValue; // fixed_amount
     const unitTotal = totalRent + totalServices + marketingFee + insurance;
 
     const contractNum = `CTR-${contractDate.toISOString().slice(0, 10).replace(/-/g, '')}-0001`;
@@ -334,16 +328,16 @@ async function main() {
         grandTotal: unitTotal,
         units: {
           create: {
-            unitId: unitGF002.id,
-            internalAreaSnapshot: unitGF002.internalArea,
-            externalAreaSnapshot: unitGF002.externalArea,
-            rentPriceInternalSnapshot: unitGF002.rentPriceInternal,
-            rentPriceExternalSnapshot: unitGF002.rentPriceExternal,
-            servicePriceInternalSnapshot: unitGF002.servicePriceInternal,
-            servicePriceExternalSnapshot: unitGF002.servicePriceExternal,
-            marketingPercentageSnapshot: unitGF002.marketingPercentage,
-            insuranceTypeSnapshot: unitGF002.insuranceType,
-            insuranceValueSnapshot: unitGF002.insuranceValue,
+            unitId: unit2.id,
+            internalAreaSnapshot: unit2.internalArea,
+            externalAreaSnapshot: unit2.externalArea,
+            rentPriceInternalSnapshot: unit2.rentPriceInternal,
+            rentPriceExternalSnapshot: unit2.rentPriceExternal,
+            servicePriceInternalSnapshot: unit2.servicePriceInternal,
+            servicePriceExternalSnapshot: unit2.servicePriceExternal,
+            marketingPercentageSnapshot: unit2.marketingPercentage,
+            insuranceTypeSnapshot: unit2.insuranceType,
+            insuranceValueSnapshot: unit2.insuranceValue,
             unitTotal,
           },
         },
@@ -357,6 +351,7 @@ async function main() {
   console.log('Admin: admin@mallcrm.com / Admin@123');
   console.log('Sales: sales@mallcrm.com / Sales@123');
   console.log('Sales Manager: salesmgr@mallcrm.com / SalesMgr@123');
+  console.log('Viewer: viewer@mallcrm.com / Viewer@123');
 }
 
 main()

@@ -26,6 +26,35 @@ let seedMall2Id: string; // SSC - Sunset Shopping Center
 // Track created units for cleanup
 const createdUnitIds: string[] = [];
 
+// ─── Test Isolation: Reseed before all tests ─────────────────────────────
+let _reseedDone = false;
+
+beforeAll(async () => {
+  // Login as admin
+  const loginRes = await fetch('http://127.0.0.1:3001/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }),
+  });
+  const loginData = await loginRes.json();
+  const token = loginData.data?.accessToken;
+  if (!token) throw new Error('Failed to login for reseed');
+
+  // Reseed database
+  const reseedRes = await fetch('http://127.0.0.1:3001/auth/reseed', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  const reseedData = await reseedRes.json();
+  if (reseedRes.status !== 200) {
+    throw new Error(`Reseed failed: ${JSON.stringify(reseedData)}`);
+  }
+  _reseedDone = true;
+});
+
 // ─── Helper ──────────────────────────────────────────────────────────────────
 
 async function api(path: string, options: RequestInit = {}) {
