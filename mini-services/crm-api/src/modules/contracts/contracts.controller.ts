@@ -80,6 +80,14 @@ export class ContractsController {
     return { data: result };
   }
 
+  @Post(':id/cancel')
+  @Roles('Admin', 'Sales', 'Sales Manager')
+  @HttpCode(HttpStatus.OK)
+  async cancel(@Param('id') id: string) {
+    const result = await this.contractsService.update(id, { status: 'cancelled' });
+    return { data: result };
+  }
+
   @Get(':id/approvals')
   async getApprovals(@Param('id') id: string) {
     const result = await this.contractsService.getContractApprovals(id);

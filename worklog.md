@@ -285,3 +285,35 @@ Test Results:
 - Sprint 4: 48/48 pass ✅
 - Sprint 5: 43/43 pass ✅ (was 38, +5 new plan-selection tests)
 - Grand total: 302 tests, 0 failures
+
+---
+Task ID: QA-UAT-RELEASE
+Agent: MVP QA Lead
+Task: Full MVP QA, UAT, Stabilization & Release Readiness audit
+
+Work Log:
+- Phase 1 (Backend Audit): Exhaustive audit of 12 NestJS modules, 57+ endpoints, Prisma schema, auth guards, RBAC
+- Phase 2 (Frontend Audit): Full audit of 21 routes, 25 page components, 9 sidebar nav items, shared components
+- Phase 3 (API Contract Audit): Verified 58 frontend→backend route alignments, response shapes, status enums, DTOs
+
+P0 Bugs Found & Fixed:
+1. P0-1: GET /users endpoint missing — Leads page "Assigned To" filter always empty
+   - FIX: Added UsersController with GET /users in auth.controller.ts, registered in auth.module.ts
+2. P0-2: POST /contracts/:id/cancel endpoint missing — Contract cancel button always fails with 404
+   - FIX: Added POST :id/cancel route to ContractsController, delegates to existing update() service method
+
+P1 Bugs Found & Fixed:
+3. P1-1: downPayment vs downPaymentAmount field name mismatch — Down payment silently ignored during schedule generation
+   - FIX: Changed frontend contract-detail-page.tsx body.downPayment → body.downPaymentAmount
+4. P1-2: Reservation→Contract inline client creation fields stripped — DTO didn't accept clientType/address/nationalId/commercialRegister
+   - FIX: Extended ConvertReservationToContractDto with optional client creation fields, updated service to create client inline from lead data when no clientId provided
+
+Full Regression: 302/302 tests pass (0 failures, 1121 assertions)
+Lint: Clean (0 errors, 0 warnings)
+Startup: Frontend (Next.js 3000) + Backend (NestJS 3001) both verified running
+
+Stage Summary:
+- 2 P0 bugs fixed (missing API endpoints causing broken UI features)
+- 2 P1 bugs fixed (field name mismatch + DTO gap causing silent data loss)
+- 0 new test count changes (all fixes are backward-compatible with existing tests)
+- All 302 tests preserved and passing

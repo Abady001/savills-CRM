@@ -13,6 +13,10 @@ export interface ReservationConversionData {
   startDate: string;
   endDate: string;
   durationMonths: number;
+  clientType?: string;
+  address?: string;
+  nationalId?: string;
+  commercialRegister?: string;
 }
 
 @Injectable()
@@ -385,23 +389,47 @@ export class ReservationsService {
       throw new BadRequestException('Reservation has no units');
     }
 
-    // Determine client — explicit clientId is required, OR use existing client from lead
+    // Determine client — explicit clientId, inline creation, or existing client from lead
     let clientId = data.clientId;
 
-    if (!clientId && reservation.leadId) {
-      // Check if lead already has a client record
-      const existingClient = await this.prisma.client.findUnique({
-        where: { leadId: reservation.leadId },
-      });
-      if (existingClient) {
-        clientId = existingClient.id;
+    if (!clientId) {
+      // Try inline client creation from provided fields
+      if (data.clientType && reservation.leadId) {
+        const lead = await this.prisma.lead.findUnique({
+          where: { id: reservation.leadId },
+        });
+        if (lead) {
+          const createdClient = await this.prisma.client.create({
+            data: {
+              leadId: lead.id,
+              name: lead.name,
+              phone: lead.phone,
+              email: lead.email || null,
+              clientType: data.clientType as any,
+              address: data.address || null,
+              nationalId: data.nationalId || null,
+              commercialRegister: data.commercialRegister || null,
+            },
+          });
+          clientId = createdClient.id;
+        }
+      }
+
+      // Fall back to existing client linked to the lead
+      if (!clientId && reservation.leadId) {
+        const existingClient = await this.prisma.client.findUnique({
+          where: { leadId: reservation.leadId },
+        });
+        if (existingClient) {
+          clientId = existingClient.id;
+        }
       }
     }
 
     if (!clientId) {
       throw new BadRequestException(
-        'No client available for this reservation. Provide an explicit clientId. ' +
-        'If the reservation has a lead, convert the lead to a client first via POST /leads/:id/convert-to-client.',
+        'No client available for this reservation. Provide an explicit clientId, ' +
+        'or include clientType with the reservation\'s lead to create a client inline.',
       );
     }
 

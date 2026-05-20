@@ -182,7 +182,7 @@ export function ContractDetailPage() {
     setFormLoading(true);
     try {
       const body: Record<string, unknown> = { planType: genPlanType };
-      if (genDownPayment) body.downPayment = parseFloat(genDownPayment);
+      if (genDownPayment) body.downPaymentAmount = parseFloat(genDownPayment);
       if (genFirstDueDate) body.firstDueDate = genFirstDueDate;
       if (genPlanType === 'custom') {
         const customInstallments = genCustomInstallments

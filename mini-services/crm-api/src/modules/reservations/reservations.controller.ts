@@ -37,6 +37,23 @@ class ConvertReservationToContractDto {
   @IsNumber()
   @Min(1)
   durationMonths!: number;
+
+  // Inline client creation fields (used when no clientId is provided)
+  @IsOptional()
+  @IsString()
+  clientType?: string;
+
+  @IsOptional()
+  @IsString()
+  address?: string;
+
+  @IsOptional()
+  @IsString()
+  nationalId?: string;
+
+  @IsOptional()
+  @IsString()
+  commercialRegister?: string;
 }
 
 @Controller('reservations')
@@ -92,6 +109,10 @@ export class ReservationsController {
       startDate: dto.startDate,
       endDate: dto.endDate,
       durationMonths: dto.durationMonths,
+      clientType: dto.clientType,
+      address: dto.address,
+      nationalId: dto.nationalId,
+      commercialRegister: dto.commercialRegister,
     });
     return { data: contract };
   }
