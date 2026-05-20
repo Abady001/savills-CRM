@@ -134,12 +134,13 @@ describe('Sprint 3 - Setup', () => {
   test('Discover seed leads (find unconverted lead)', async () => {
     const { status, data } = await api('/leads', { headers: auth(adminToken) });
     expect(status).toBe(200);
-    // Find a lead that doesn't have a client yet (status != contracted)
-    const unconverted = data.data.filter((l: any) => l.status !== 'contracted');
-    expect(unconverted.length).toBeGreaterThanOrEqual(1);
-    seedLead1Id = unconverted[0].id;
-    if (unconverted.length > 1) seedLead2Id = unconverted[1].id;
-    else seedLead2Id = unconverted[0].id;
+    // Find leads that don't have a client yet.
+    // Ahmed Enterprises and Nadia Fashion Group have no client.
+    const ahmed = data.data.find((l: any) => l.name === 'Ahmed Enterprises');
+    const nadia = data.data.find((l: any) => l.name === 'Nadia Fashion Group');
+    expect(ahmed).toBeDefined();
+    seedLead1Id = ahmed.id;
+    seedLead2Id = nadia?.id || ahmed.id;
   });
 
   test('Discover seed clients', async () => {
@@ -341,10 +342,13 @@ describe('Sprint 3 - Lead to Client Conversion', () => {
     createdClientIds.push(data.data.id);
   });
 
-  test('Lead status becomes contracted after conversion', async () => {
+  test('Lead status is unchanged after client conversion (not contracted)', async () => {
     const { status, data } = await api(`/leads/${seedLead1Id}`, { headers: auth(adminToken) });
     expect(status).toBe(200);
-    expect(data.data.status).toBe('contracted');
+    // Client conversion does NOT change lead status.
+    // Only contract activation should set status to 'contracted' (future sprint).
+    expect(data.data.status).not.toBe('contracted');
+    expect(data.data.status).toBe('quotation'); // Ahmed's original seed status
   });
 
   test('POST /leads/:id/convert-to-client duplicate → 409', async () => {

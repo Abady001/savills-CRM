@@ -28,23 +28,6 @@ class ConvertReservationToContractDto {
   @IsString()
   clientId?: string;
 
-  @IsOptional()
-  @IsString()
-  @IsIn(['individual', 'company'])
-  clientType?: string;
-
-  @IsOptional()
-  @IsString()
-  nationalId?: string;
-
-  @IsOptional()
-  @IsString()
-  commercialRegister?: string;
-
-  @IsOptional()
-  @IsString()
-  address?: string;
-
   @IsDateString()
   startDate!: string;
 
@@ -106,10 +89,6 @@ export class ReservationsController {
   ) {
     const contract = await this.reservationsService.convertToContract(id, {
       clientId: dto.clientId,
-      clientType: dto.clientType,
-      nationalId: dto.nationalId,
-      commercialRegister: dto.commercialRegister,
-      address: dto.address,
       startDate: dto.startDate,
       endDate: dto.endDate,
       durationMonths: dto.durationMonths,

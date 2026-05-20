@@ -10,10 +10,6 @@ import { UpdateReservationDto } from './dto/update-reservation.dto';
 
 export interface ReservationConversionData {
   clientId?: string;
-  clientType?: string;
-  nationalId?: string;
-  commercialRegister?: string;
-  address?: string;
   startDate: string;
   endDate: string;
   durationMonths: number;
@@ -389,49 +385,23 @@ export class ReservationsService {
       throw new BadRequestException('Reservation has no units');
     }
 
-    // Determine client
+    // Determine client — explicit clientId is required, OR use existing client from lead
     let clientId = data.clientId;
 
     if (!clientId && reservation.leadId) {
-      // Check if lead already has a client
+      // Check if lead already has a client record
       const existingClient = await this.prisma.client.findUnique({
         where: { leadId: reservation.leadId },
       });
-
       if (existingClient) {
         clientId = existingClient.id;
-      } else if (data.clientType) {
-        // Create client from lead
-        const lead = await this.prisma.lead.findUnique({
-          where: { id: reservation.leadId },
-        });
-        if (lead) {
-          const newClient = await this.prisma.client.create({
-            data: {
-              leadId: lead.id,
-              name: lead.name,
-              phone: lead.phone,
-              email: lead.email,
-              clientType: data.clientType,
-              nationalId: data.nationalId,
-              commercialRegister: data.commercialRegister,
-              address: data.address,
-            },
-          });
-          clientId = newClient.id;
-
-          // Update lead status
-          await this.prisma.lead.update({
-            where: { id: lead.id },
-            data: { status: 'contracted' },
-          });
-        }
       }
     }
 
     if (!clientId) {
       throw new BadRequestException(
-        'No client available for this reservation. Provide a clientId or clientType with reservation lead to create a new client.',
+        'No client available for this reservation. Provide an explicit clientId. ' +
+        'If the reservation has a lead, convert the lead to a client first via POST /leads/:id/convert-to-client.',
       );
     }
 

@@ -268,7 +268,9 @@ async function main() {
 
   // --- Sprint 3 Seed Data ---
 
-  // Create a client from lead3 (direct conversion)
+  // Create a client from lead3 (direct conversion in seed)
+  // Note: Lead status stays as 'follow_up' — conversion does NOT change lead status.
+  // Lead status transitions to 'contracted' only when a contract is activated (future sprint).
   const client1 = await prisma.client.create({
     data: {
       leadId: lead3.id,
@@ -278,12 +280,6 @@ async function main() {
       commercialRegister: 'CR-2024-00123',
       address: '45 Technology Park, Smart City',
     },
-  });
-
-  // Update lead3 status to contracted
-  await prisma.lead.update({
-    where: { id: lead3.id },
-    data: { status: 'contracted' },
   });
 
   // Create a standalone client (no lead)

@@ -207,6 +207,7 @@ model Contract {
 
   @@index([status])
   @@index([clientId])
+  @@unique([reservationId])
 }
 
 // Sprint 3 — Contract Units (pricing snapshots)

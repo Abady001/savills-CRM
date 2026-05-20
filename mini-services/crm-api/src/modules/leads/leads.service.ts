@@ -258,6 +258,9 @@ export class LeadsService {
     }
 
     // Create client from lead data
+    // Note: Lead status is NOT changed. Client conversion means the lead has been
+    // qualified as a client, but no contract exists yet. Status changes to
+    // 'contracted' should only happen when an actual contract is activated (future sprint).
     const client = await this.prisma.client.create({
       data: {
         leadId,
@@ -277,12 +280,6 @@ export class LeadsService {
           select: { contracts: true },
         },
       },
-    });
-
-    // Update lead status to contracted
-    await this.prisma.lead.update({
-      where: { id: leadId },
-      data: { status: 'contracted' },
     });
 
     return client;
