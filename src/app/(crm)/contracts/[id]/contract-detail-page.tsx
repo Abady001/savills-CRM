@@ -120,7 +120,7 @@ export function ContractDetailPage() {
 
   const fetchApprovals = useCallback(async () => {
     try {
-      const data = await apiFetch<Approval[]>(`/approvals/contract/${contractId}`);
+      const data = await apiFetch<Approval[]>(`/contracts/${contractId}/approvals`);
       setApprovals(data);
     } catch {
       setApprovals([]);

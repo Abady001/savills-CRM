@@ -134,3 +134,44 @@ Key Business Rules Implemented:
 Files Modified:
 1. tests/sprint-4.test.ts — Fixed 7 route paths, 1 Finance pending test, 2 return-for-edit tests
 2. src/modules/contracts/contracts.service.ts — Removed approval.deleteMany() on resubmit (preserve history)
+
+---
+Task ID: 4-correction-prd-routes
+Agent: Sprint 4 PRD Route Compliance Lead
+Task: Fix API contract deviations — align routes with approved PRD, correct endpoint count, full regression
+
+Work Log:
+- Audited all Sprint 4 routes in controllers, tests, and frontend
+- Found 2 PRD deviations:
+  1. Payment Schedule PATCH: implementation used PATCH /contracts/payment-schedules/:id; PRD requires PATCH /payment-schedules/:id
+  2. Approval History: implementation used GET /approvals/contract/:contractId; PRD requires GET /contracts/:id/approvals
+
+- Fix 1 (Payment Schedule PATCH):
+  - Created new controller: payment-schedules-standalone.controller.ts at @Controller('payment-schedules')
+  - Registered in PaymentSchedulesModule alongside existing controller
+  - Old route PATCH /contracts/payment-schedules/:id kept as backward-compatible alias
+  - Frontend was already calling /payment-schedules/:id (correct per PRD)
+  - Updated all 9 test occurrences to use /payment-schedules/:id
+
+- Fix 2 (Approval History):
+  - Added GET /contracts/:id/approvals to ContractsController
+  - Added getContractApprovals() method to ContractsService (delegates to ApprovalsService)
+  - Old route GET /approvals/contract/:contractId kept as backward-compatible alias
+  - Updated all 6 test occurrences to use /contracts/:id/approvals
+  - Updated frontend contract-detail-page.tsx to use /contracts/:id/approvals
+
+- Full regression: All 259 tests pass (Sprint 1: 66, Sprint 1.5: 23, Sprint 2: 61, Sprint 3: 61, Sprint 4: 48)
+
+Stage Summary:
+- PRD compliance achieved for both deviated routes
+- 2 backward-compatible alias routes preserved
+- Correct cumulative endpoint count: 51 unique business endpoints (53 registered routes with 2 aliases)
+- All 259 tests green across 5 sprint suites
+
+Changes Made:
+1. NEW: src/modules/payment-schedules/payment-schedules-standalone.controller.ts — PRD-compliant PATCH /payment-schedules/:id
+2. MODIFIED: src/modules/payment-schedules/payment-schedules.module.ts — Registered standalone controller
+3. MODIFIED: src/modules/contracts/contracts.controller.ts — Added GET :id/approvals route
+4. MODIFIED: src/modules/contracts/contracts.service.ts — Added getContractApprovals() method
+5. MODIFIED: tests/sprint-4.test.ts — Updated 15 route paths (9 PATCH + 6 GET approvals)
+6. MODIFIED: src/app/(crm)/contracts/[id]/contract-detail-page.tsx — Updated approval history API path

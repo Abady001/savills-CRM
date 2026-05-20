@@ -80,6 +80,12 @@ export class ContractsController {
     return { data: result };
   }
 
+  @Get(':id/approvals')
+  async getApprovals(@Param('id') id: string) {
+    const result = await this.contractsService.getContractApprovals(id);
+    return { data: result };
+  }
+
   @Post(':id/activate')
   @Roles('Admin')
   @HttpCode(HttpStatus.OK)

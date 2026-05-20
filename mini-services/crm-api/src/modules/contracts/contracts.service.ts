@@ -344,6 +344,15 @@ export class ContractsService {
     });
   }
 
+  async getContractApprovals(contractId: string) {
+    // Validate contract exists
+    const contract = await this.findById(contractId);
+    if (!contract) {
+      throw new NotFoundException(`Contract with ID "${contractId}" not found`);
+    }
+    return this.approvalsService.getContractApprovals(contractId);
+  }
+
   async activate(id: string) {
     const contract = await this.findById(id);
 
