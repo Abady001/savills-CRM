@@ -348,7 +348,7 @@ describe('Sprint 4 - Payment Schedule Read/Update', () => {
     const firstRow = sd.data.schedules[0];
 
     // Update paid amount
-    const { status, data } = await api(`/payment-schedules/${firstRow.id}`, {
+    const { status, data } = await api(`/contracts/payment-schedules/${firstRow.id}`, {
       method: 'PATCH', headers: auth(financeToken),
       body: JSON.stringify({ paidAmount: round2(firstRow.amount / 2) }),
     });
@@ -364,7 +364,7 @@ describe('Sprint 4 - Payment Schedule Read/Update', () => {
     const { data: sd } = await api(`/contracts/${contractId}/payment-schedule`, { headers: auth(adminToken) });
     const firstRow = sd.data.schedules[0];
 
-    const { status, data } = await api(`/payment-schedules/${firstRow.id}`, {
+    const { status, data } = await api(`/contracts/payment-schedules/${firstRow.id}`, {
       method: 'PATCH', headers: auth(adminToken),
       body: JSON.stringify({ paidAmount: firstRow.amount }),
     });
@@ -380,7 +380,7 @@ describe('Sprint 4 - Payment Schedule Read/Update', () => {
     const { data: sd } = await api(`/contracts/${contractId}/payment-schedule`, { headers: auth(adminToken) });
     const firstRow = sd.data.schedules[0];
 
-    const { status } = await api(`/payment-schedules/${firstRow.id}`, {
+    const { status } = await api(`/contracts/payment-schedules/${firstRow.id}`, {
       method: 'PATCH', headers: auth(salesToken),
       body: JSON.stringify({ paidAmount: 1000 }),
     });
@@ -394,7 +394,7 @@ describe('Sprint 4 - Payment Schedule Read/Update', () => {
     const { data: sd } = await api(`/contracts/${contractId}/payment-schedule`, { headers: auth(adminToken) });
     const firstRow = sd.data.schedules[0];
 
-    const { status } = await api(`/payment-schedules/${firstRow.id}`, {
+    const { status } = await api(`/contracts/payment-schedules/${firstRow.id}`, {
       method: 'PATCH', headers: auth(financeToken),
       body: JSON.stringify({ paidAmount: firstRow.amount + 1000 }),
     });
@@ -409,12 +409,12 @@ describe('Sprint 4 - Payment Schedule Read/Update', () => {
     const row = sd.data.schedules[1];
 
     // Set some amount first
-    await api(`/payment-schedules/${row.id}`, {
+    await api(`/contracts/payment-schedules/${row.id}`, {
       method: 'PATCH', headers: auth(financeToken),
       body: JSON.stringify({ paidAmount: round2(row.amount * 0.5) }),
     });
     // Reset to 0
-    const { status, data } = await api(`/payment-schedules/${row.id}`, {
+    const { status, data } = await api(`/contracts/payment-schedules/${row.id}`, {
       method: 'PATCH', headers: auth(financeToken),
       body: JSON.stringify({ paidAmount: 0 }),
     });
@@ -429,7 +429,7 @@ describe('Sprint 4 - Payment Schedule Read/Update', () => {
     const { data: sd } = await api(`/contracts/${contractId}/payment-schedule`, { headers: auth(adminToken) });
     const row = sd.data.schedules[0];
 
-    const { status, data } = await api(`/payment-schedules/${row.id}`, {
+    const { status, data } = await api(`/contracts/payment-schedules/${row.id}`, {
       method: 'PATCH', headers: auth(financeToken),
       body: JSON.stringify({ paidAmount: round2(row.amount * 0.3) }),
     });
@@ -444,7 +444,7 @@ describe('Sprint 4 - Payment Schedule Read/Update', () => {
     const { data: sd } = await api(`/contracts/${contractId}/payment-schedule`, { headers: auth(adminToken) });
     const row = sd.data.schedules[0];
 
-    const { status, data } = await api(`/payment-schedules/${row.id}`, {
+    const { status, data } = await api(`/contracts/payment-schedules/${row.id}`, {
       method: 'PATCH', headers: auth(financeToken),
       body: JSON.stringify({ paidAmount: row.amount }),
     });
@@ -561,11 +561,11 @@ describe('Sprint 4 - Approval Workflow', () => {
     const { contractId } = await createContractWithSchedule(seedClientId, seedUnitGF002, 'monthly');
     await api(`/contracts/${contractId}/submit-for-approval`, { method: 'POST', headers: auth(adminToken) });
 
-    // Get finance pending (should be empty since SM hasn't approved)
-    const { data: p } = await api('/approvals/pending', { headers: auth(financeToken) });
-    // Finance won't see any pending approvals yet
-    const finPending = p.data.find((a: any) => a.approvalStage === 'finance');
-    expect(finPending).toBeUndefined();
+    // Get contract approvals for this specific contract
+    const { data: ca } = await api(`/approvals/contract/${contractId}`, { headers: auth(adminToken) });
+    const finStage = ca.data.find((a: any) => a.approvalStage === 'finance');
+    // Finance stage should be waiting, not pending (SM hasn't approved yet)
+    expect(finStage.status).toBe('waiting');
   });
 
   test('Finance can approve finance stage after Sales Manager approval → 200', async () => {
@@ -638,9 +638,11 @@ describe('Sprint 4 - Approval Workflow', () => {
     const { contractId } = await createContractWithSchedule(seedClientId, seedUnitGF002, 'monthly');
     await api(`/contracts/${contractId}/submit-for-approval`, { method: 'POST', headers: auth(adminToken) });
 
-    // SM returns for edit
-    const { data: p1 } = await api('/approvals/pending', { headers: auth(salesMgrToken) });
-    await api(`/approvals/${p1.data[0].id}/return-for-edit`, { method: 'POST', headers: auth(salesMgrToken), body: JSON.stringify({}) });
+    // Find this contract's SM approval and return for edit
+    const { data: p1 } = await api(`/approvals/contract/${contractId}`, { headers: auth(adminToken) });
+    const smApproval = p1.data.find((a: any) => a.approvalStage === 'sales_manager' && a.status === 'pending');
+    expect(smApproval).toBeDefined();
+    await api(`/approvals/${smApproval.id}/return-for-edit`, { method: 'POST', headers: auth(salesMgrToken), body: JSON.stringify({}) });
 
     // Resubmit
     const { status: ss } = await api(`/contracts/${contractId}/submit-for-approval`, { method: 'POST', headers: auth(adminToken) });
@@ -648,7 +650,7 @@ describe('Sprint 4 - Approval Workflow', () => {
 
     // Verify new approval chain
     const { data: ad } = await api(`/approvals/contract/${contractId}`, { headers: auth(adminToken) });
-    // Old history (returned_for_edit) + new chain (3 stages)
+    // Old history (returned_for_edit) + new chain (3 stages) = at least 4
     expect(ad.data.length).toBeGreaterThanOrEqual(4);
     const newPending = ad.data.filter((a: any) => a.status === 'pending' && a.approvalStage === 'sales_manager');
     expect(newPending.length).toBeGreaterThanOrEqual(1);
@@ -658,9 +660,11 @@ describe('Sprint 4 - Approval Workflow', () => {
     const { contractId } = await createContractWithSchedule(seedClientId, seedUnitGF002, 'monthly');
     await api(`/contracts/${contractId}/submit-for-approval`, { method: 'POST', headers: auth(adminToken) });
 
-    // SM returns for edit
-    const { data: p1 } = await api('/approvals/pending', { headers: auth(salesMgrToken) });
-    await api(`/approvals/${p1.data[0].id}/return-for-edit`, { method: 'POST', headers: auth(salesMgrToken), body: JSON.stringify({ comment: 'Original comment' }) });
+    // Find this contract's SM approval and return for edit with comment
+    const { data: p1 } = await api(`/approvals/contract/${contractId}`, { headers: auth(adminToken) });
+    const smApproval = p1.data.find((a: any) => a.approvalStage === 'sales_manager' && a.status === 'pending');
+    expect(smApproval).toBeDefined();
+    await api(`/approvals/${smApproval.id}/return-for-edit`, { method: 'POST', headers: auth(salesMgrToken), body: JSON.stringify({ comment: 'Original comment' }) });
 
     // Resubmit
     await api(`/contracts/${contractId}/submit-for-approval`, { method: 'POST', headers: auth(adminToken) });
@@ -774,7 +778,7 @@ describe('Sprint 4 - Permissions', () => {
     const { data: sd } = await api(`/contracts/${contractId}/payment-schedule`, { headers: auth(adminToken) });
     const row = sd.data.schedules[0];
 
-    const { status } = await api(`/payment-schedules/${row.id}`, {
+    const { status } = await api(`/contracts/payment-schedules/${row.id}`, {
       method: 'PATCH', headers: auth(salesToken),
       body: JSON.stringify({ paidAmount: 100 }),
     });

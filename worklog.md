@@ -76,3 +76,61 @@ Changes Made:
 5. tests/sprint-1.5.test.ts — Added missing afterAll import
 6. tests/api.integration.test.ts — Removed orphan 'e' line
 7. tests/sprint-2.test.ts — Fixed 'eforeAll' → 'beforeAll' typo
+---
+Task ID: 5-sprint4
+Agent: Sprint 4 Implementation Lead
+Task: Sprint 4 — Payment Plans & Approval Workflow (Phases 1-9)
+
+Work Log:
+- Phase 1 (Audit): Reviewed existing Sprint 3 code, schema, test helpers, and types
+  - Found that Sprint 4 backend modules were already implemented from a previous session
+  - Identified all Sprint 4 files: schema models, service/controller/module/DTO for payment-schedules and approvals, contract submit/activate endpoints, frontend pages, types
+  - Verified module registration in app.module.ts (PaymentSchedulesModule, ApprovalsModule)
+
+- Phase 2 (Schema): Already complete — ContractPaymentSchedule and Approval models defined in schema.prisma
+- Phase 3 (PaymentSchedules Module): Already complete — generate, read, update with rounding rules
+- Phase 4 (Submit for Approval): Already complete — validates schedule exists, total matches grandTotal
+- Phase 5 (Approvals Workflow): Already complete — sequential 3-stage approval with approve/reject/return
+- Phase 6 (Activation): Already complete — Admin-only, sets units to Contracted
+- Phase 7 (Frontend): Already complete — contract detail page with payment schedule, approvals page
+
+- Phase 8 (Testing — Bug Fixes):
+  1. Fixed payment schedule PATCH route mismatch: tests called `/payment-schedules/:id` but controller uses `/contracts/payment-schedules/:id` (7 tests affected)
+  2. Fixed approval history preservation: removed `approval.deleteMany()` from `submitForApproval()` so old approvals are preserved on resubmit
+  3. Fixed "Finance cannot approve before SM" test: changed to check specific contract's finance stage status instead of global pending endpoint
+  4. Fixed return-for-edit tests: changed to find contract-specific approvals instead of relying on global pending list order
+
+- Phase 9 (Delivery Report):
+  - All 259 tests pass (Sprint 1: 66, Sprint 1.5: 23, Sprint 2: 61, Sprint 3: 61, Sprint 4: 48)
+  - 0 failures across all sprints
+  - 48 new Sprint 4 tests covering: payment schedule generation (9), read/update (9), submit-for-approval (5), approval workflow (9), activation (5), permissions (6), setup (2)
+
+Stage Summary:
+- Sprint 1: 66/66 pass ✅
+- Sprint 1.5: 23/23 pass ✅
+- Sprint 2: 61/61 pass ✅
+- Sprint 3: 61/61 pass ✅
+- Sprint 4: 48/48 pass ✅
+- Grand total: 259 tests, 0 failures
+
+Sprint 4 Endpoint Count (new endpoints):
+- Payment Schedules: 3 endpoints (GET schedule, POST generate, PATCH update paid amount)
+- Contract Workflow: 2 endpoints (POST submit-for-approval, POST activate)
+- Approvals: 5 endpoints (GET pending, GET contract approvals, POST approve, POST reject, POST return-for-edit)
+- Total new: 10 Sprint 4 endpoints
+- Running total: 42 + 10 = 52 endpoints
+
+Key Business Rules Implemented:
+- Rounding: 2 decimal places, last installment absorbs rounding difference, total exactly equals grandTotal
+- Plan types: monthly, quarterly, semi_annual, annual, custom
+- Down payment: optional, installment #0, due on contract start date
+- Three-stage sequential approval: sales_manager → finance → management_admin
+- Return-for-edit: resets contract to draft, preserves approval history
+- Resubmit: creates new approval chain alongside existing history
+- Reject: cancels the contract
+- Activation: Admin-only, requires approved status, sets all linked units to Contracted
+- No HTTP reseed endpoint (production safety from Sprint 4 PRD)
+
+Files Modified:
+1. tests/sprint-4.test.ts — Fixed 7 route paths, 1 Finance pending test, 2 return-for-edit tests
+2. src/modules/contracts/contracts.service.ts — Removed approval.deleteMany() on resubmit (preserve history)

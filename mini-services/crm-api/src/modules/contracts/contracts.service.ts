@@ -291,10 +291,8 @@ export class ContractsService {
       );
     }
 
-    // Delete old approvals for this contract (resubmission support)
-    await this.prisma.approval.deleteMany({
-      where: { contractId: id },
-    });
+    // Do NOT delete old approvals — preserve history for audit trail
+    // Only create new approval chain alongside existing ones
 
     return this.prisma.$transaction(async (tx) => {
       // Set contract status to pending_approval
