@@ -23,9 +23,10 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import {
   Plus, Pencil, Loader2, CalendarOff, Eye,
-  Filter, X, Search, Building2,
+  Filter, X, Search, Building2, Map,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { FloorPlanUnitSelector } from '@/components/floor-plan-unit-selector';
 
 interface ReservationForm {
   leadId: string;
@@ -65,6 +66,7 @@ export function ReservationsPage() {
   const [formLoading, setFormLoading] = useState(false);
   const [form, setForm] = useState<ReservationForm>({ ...defaultForm });
   const [unitSearch, setUnitSearch] = useState('');
+  const [unitSelectionTab, setUnitSelectionTab] = useState<'search' | 'floorplan'>('search');
 
   const fetchData = useCallback(async () => {
     try {
@@ -93,6 +95,7 @@ export function ReservationsPage() {
   function resetForm() {
     setForm({ ...defaultForm });
     setUnitSearch('');
+    setUnitSelectionTab('search');
   }
 
   function openCreate() {
@@ -111,6 +114,7 @@ export function ReservationsPage() {
       unitIds: (reservation.units || []).map((ru) => ru.unitId),
     });
     setUnitSearch('');
+    setUnitSelectionTab('search');
     setEditOpen(true);
   }
 
@@ -482,7 +486,7 @@ export function ReservationsPage() {
 
       {/* Create / Edit Dialog */}
       <Dialog open={isFormOpen} onOpenChange={(open) => { if (!open) { setCreateOpen(false); setEditOpen(false); } }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editOpen ? 'Edit Reservation' : 'Add Reservation'}</DialogTitle>
             <DialogDescription>
@@ -559,46 +563,89 @@ export function ReservationsPage() {
             </div>
 
             <Separator />
-            <div className="space-y-2">
+            <div className="space-y-3">
               <Label>Units * <span className="text-muted-foreground font-normal">(at least 1)</span></Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search by code, name, or mall..."
-                  value={unitSearch}
-                  onChange={(e) => setUnitSearch(e.target.value)}
-                  className="pl-9"
+
+              {/* Unit selection mode tabs */}
+              <div className="flex gap-1 border rounded-md p-0.5 w-fit">
+                <button
+                  type="button"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                    unitSelectionTab === 'search'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                  onClick={() => setUnitSelectionTab('search')}
+                >
+                  <Search className="w-3 h-3" />
+                  Search / List
+                </button>
+                <button
+                  type="button"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                    unitSelectionTab === 'floorplan'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                  onClick={() => setUnitSelectionTab('floorplan')}
+                >
+                  <Map className="w-3 h-3" />
+                  Floor Plan
+                </button>
+              </div>
+
+              {/* Search / List mode */}
+              {unitSelectionTab === 'search' && (
+                <>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by code, name, or mall..."
+                      value={unitSearch}
+                      onChange={(e) => setUnitSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <div className="border rounded-lg max-h-48 overflow-y-auto">
+                    {filteredUnits.length === 0 ? (
+                      <p className="text-sm text-muted-foreground p-4 text-center">No units found</p>
+                    ) : (
+                      filteredUnits.map((unit) => (
+                        <label
+                          key={unit.id}
+                          className={`flex items-center gap-3 px-3 py-2 hover:bg-muted/50 cursor-pointer transition-colors ${
+                            filteredUnits.indexOf(unit) < filteredUnits.length - 1 ? 'border-b' : ''
+                          }`}
+                        >
+                          <Checkbox
+                            checked={form.unitIds.includes(unit.id)}
+                            onCheckedChange={() => toggleUnitId(unit.id)}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium font-mono">{unit.unitCode}</p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {unit.unitName}
+                              {unit.mall?.name ? ` · ${unit.mall.name}` : ''}
+                            </p>
+                          </div>
+                          <Badge variant="outline" className="text-xs shrink-0">
+                            {unit.status}
+                          </Badge>
+                        </label>
+                      ))
+                    )}
+                  </div>
+                </>
+              )}
+
+              {/* Floor Plan mode */}
+              {unitSelectionTab === 'floorplan' && (
+                <FloorPlanUnitSelector
+                  selectedUnitIds={form.unitIds}
+                  onSelectionChange={(unitIds) => setForm({ ...form, unitIds })}
                 />
-              </div>
-              <div className="border rounded-lg max-h-48 overflow-y-auto">
-                {filteredUnits.length === 0 ? (
-                  <p className="text-sm text-muted-foreground p-4 text-center">No units found</p>
-                ) : (
-                  filteredUnits.map((unit) => (
-                    <label
-                      key={unit.id}
-                      className={`flex items-center gap-3 px-3 py-2 hover:bg-muted/50 cursor-pointer transition-colors ${
-                        filteredUnits.indexOf(unit) < filteredUnits.length - 1 ? 'border-b' : ''
-                      }`}
-                    >
-                      <Checkbox
-                        checked={form.unitIds.includes(unit.id)}
-                        onCheckedChange={() => toggleUnitId(unit.id)}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium font-mono">{unit.unitCode}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {unit.unitName}
-                          {unit.mall?.name ? ` · ${unit.mall.name}` : ''}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="text-xs shrink-0">
-                        {unit.status}
-                      </Badge>
-                    </label>
-                  ))
-                )}
-              </div>
+              )}
+
               <p className="text-xs text-muted-foreground">
                 {form.unitIds.length} unit(s) selected
               </p>

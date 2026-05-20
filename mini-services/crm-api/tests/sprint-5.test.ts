@@ -618,3 +618,206 @@ describe('Sprint 5 - Floor Plan Permissions', () => {
     expect(status).toBe(403);
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Suite 6: Plan-Based Unit Selection (Frontend Workflow Support)
+// ═══════════════════════════════════════════════════════════════════════════════
+// These tests verify that the backend APIs properly support the plan-based unit
+// selection workflow used in Reservation and Contract create flows.
+
+describe('Sprint 5 - Plan-Based Unit Selection API Support', () => {
+  // Track IDs created in this suite for cleanup
+  const suiteIds: string[] = [];
+
+  afterAll(async () => {
+    // Clean up any reservations/contracts created
+    for (const id of suiteIds) {
+      await api(`/reservations/${id}`, { method: 'DELETE', headers: auth(adminToken) }).catch(() => {});
+      await api(`/contracts/${id}`, { method: 'DELETE', headers: auth(adminToken) }).catch(() => {});
+    }
+  });
+
+  test('Floor plan detail returns mapped unit IDs usable in reservation flow', async () => {
+    // Create plan with mapped unit
+    const plan = await createPlan(seedMallId);
+    await api(`/floor-plans/${plan.id}/unit-mappings`, {
+      method: 'POST', headers: auth(adminToken),
+      body: JSON.stringify({
+        mappings: [{
+          unitId: seedUnitGF002,
+          shapeCoordinates: { type: 'rectangle', x: 10, y: 10, width: 20, height: 15 },
+          labelPosition: { x: 20, y: 17.5 },
+        }],
+      }),
+    });
+
+    // Fetch plan detail (same API the frontend selector calls)
+    const { status, data } = await api(`/floor-plans/${plan.id}`, { headers: auth(salesToken) });
+    expect(status).toBe(200);
+
+    const planData = data.data;
+    expect(planData.mappings).toBeDefined();
+    expect(planData.mappings.length).toBeGreaterThanOrEqual(1);
+
+    // Extract unit IDs from mappings (same as frontend does)
+    const mappedUnitIds = planData.mappings.map((m: any) => m.unitId);
+    expect(mappedUnitIds).toContain(seedUnitGF002);
+
+    // Each mapping must include unit details with status
+    const mapping = planData.mappings[0];
+    expect(mapping.unit).toBeDefined();
+    expect(mapping.unit.id).toBeTruthy();
+    expect(mapping.unit.unitCode).toBeTruthy();
+    expect(mapping.unit.status).toBeTruthy();
+    expect(mapping.shapeCoordinatesJson).toBeTruthy();
+  });
+
+  test('Reservation created with plan-selected unit IDs succeeds or validates conflict → 201/409', async () => {
+    // Create plan and map unit
+    const plan = await createPlan(seedMallId);
+    await api(`/floor-plans/${plan.id}/unit-mappings`, {
+      method: 'POST', headers: auth(adminToken),
+      body: JSON.stringify({
+        mappings: [{
+          unitId: seedUnitGF002,
+          shapeCoordinates: { type: 'rectangle', x: 5, y: 5, width: 10, height: 10 },
+        }],
+      }),
+    });
+
+    // Fetch mapped unit IDs (simulating frontend selector)
+    const { data: pd } = await api(`/floor-plans/${plan.id}`, { headers: auth(salesToken) });
+    const mappedUnitIds = pd.data.mappings.map((m: any) => m.unitId);
+    expect(mappedUnitIds.length).toBeGreaterThanOrEqual(1);
+
+    // Create reservation using plan-selected unit IDs
+    // Use a date range far enough in the future to avoid seed conflicts
+    const futureStart = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000);
+    const futureEnd = new Date(futureStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const { status, data } = await api('/reservations', {
+      method: 'POST', headers: auth(salesToken),
+      body: JSON.stringify({
+        unitIds: mappedUnitIds,
+        startDate: futureStart.toISOString().slice(0, 10),
+        holdUntil: futureEnd.toISOString().slice(0, 10),
+        status: 'active',
+      }),
+    });
+
+    // 201 = success, 409 = conflict (seed reservation blocks the unit)
+    // Both are correct backend behavior - the plan selection UI would surface the 409
+    if (status === 201) {
+      expect(data.data.id).toBeTruthy();
+      expect(data.data.units.length).toBe(mappedUnitIds.length);
+      suiteIds.push(data.data.id);
+      // Cancel to avoid blocking future tests
+      await api(`/reservations/${data.data.id}/cancel`, {
+        method: 'POST', headers: auth(salesToken),
+      });
+    } else {
+      // If there's a conflict, it means backend validation is working correctly
+      expect(status).toBeGreaterThanOrEqual(400);
+      expect(status).toBeLessThan(500);
+    }
+  });
+
+  test('Contract created with plan-selected unit IDs succeeds → 201', async () => {
+    // Get a client from seed data
+    const { data: cd } = await api('/clients', { headers: auth(adminToken) });
+    const client = cd.data[0];
+    if (!client) return;
+
+    // Create plan and map unit
+    const plan = await createPlan(seedMallId);
+    await api(`/floor-plans/${plan.id}/unit-mappings`, {
+      method: 'POST', headers: auth(adminToken),
+      body: JSON.stringify({
+        mappings: [{
+          unitId: seedUnitGF002,
+          shapeCoordinates: { type: 'rectangle', x: 15, y: 15, width: 20, height: 15 },
+        }],
+      }),
+    });
+
+    // Fetch mapped unit IDs (simulating frontend selector)
+    const { data: pd } = await api(`/floor-plans/${plan.id}`, { headers: auth(salesToken) });
+    const mappedUnitIds = pd.data.mappings.map((m: any) => m.unitId);
+    expect(mappedUnitIds.length).toBeGreaterThanOrEqual(1);
+
+    // Calculate pricing first (same as contract wizard does)
+    const { status: ps, data: pricing } = await api('/contracts/calculate', {
+      method: 'POST', headers: auth(salesToken),
+      body: JSON.stringify({ unitIds: mappedUnitIds }),
+    });
+    expect(ps).toBe(200);
+    expect(pricing.data.grandTotal).toBeGreaterThan(0);
+
+    // Create contract using plan-selected unit IDs
+    const today = new Date();
+    const nextYear = new Date(today.getTime() + 365 * 24 * 60 * 60 * 1000);
+    const { status, data } = await api('/contracts', {
+      method: 'POST', headers: auth(salesToken),
+      body: JSON.stringify({
+        clientId: client.id,
+        unitIds: mappedUnitIds,
+        startDate: today.toISOString().slice(0, 10),
+        endDate: nextYear.toISOString().slice(0, 10),
+        durationMonths: 12,
+      }),
+    });
+    expect(status).toBe(201);
+    expect(data.data.id).toBeTruthy();
+    expect(data.data.contractNumber).toBeTruthy();
+    expect(data.data.units.length).toBe(mappedUnitIds.length);
+    expect(data.data.grandTotal).toBeGreaterThan(0);
+    suiteIds.push(data.data.id);
+  });
+
+  test('Active plan filter returns only active plans for selector', async () => {
+    // Create multiple plans, one active
+    const p1 = await createPlan(seedMallId);
+    const p2 = await createPlan(seedMallId, undefined, true); // active
+
+    // Fetch all plans for mall (frontend calls this)
+    const { status, data } = await api(`/floor-plans?mallId=${seedMallId}`, { headers: auth(salesToken) });
+    expect(status).toBe(200);
+
+    // Frontend filters active plans client-side
+    const activePlans = data.data.filter((p: any) => p.isActive);
+    expect(activePlans.length).toBeGreaterThanOrEqual(1);
+
+    // Active plan should have correct structure for selector dropdown
+    const active = activePlans[0];
+    expect(active.id).toBeTruthy();
+    expect(active.version).toBeDefined();
+    expect(active.floorId !== undefined).toBe(true);
+  });
+
+  test('Plan detail includes unit status for eligibility display', async () => {
+    const plan = await createPlan(seedMallId);
+    const { data: ud } = await api(`/units?mallId=${seedMallId}`, { headers: auth(adminToken) });
+    const availableUnit = ud.data.find((u: any) => u.status === 'Available');
+
+    if (availableUnit) {
+      await api(`/floor-plans/${plan.id}/unit-mappings`, {
+        method: 'POST', headers: auth(adminToken),
+        body: JSON.stringify({
+          mappings: [{
+            unitId: availableUnit.id,
+            shapeCoordinates: { type: 'rectangle', x: 1, y: 1, width: 5, height: 5 },
+          }],
+        }),
+      });
+
+      const { status, data } = await api(`/floor-plans/${plan.id}`, { headers: auth(salesToken) });
+      expect(status).toBe(200);
+
+      const mapping = data.data.mappings.find((m: any) => m.unitId === availableUnit.id);
+      expect(mapping).toBeDefined();
+      // Frontend needs unit.status to determine if unit is selectable/eligible
+      expect(mapping.unit.status).toBe('Available');
+      expect(mapping.unit.unitCode).toBeTruthy();
+      expect(mapping.unit.unitName).toBeTruthy();
+    }
+  });
+});

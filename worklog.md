@@ -235,3 +235,53 @@ Files Modified:
 2. src/app/(crm)/floor-plans/floor-plans-page.tsx — Added mall selection guard, fixed empty state message
 3. mini-services/crm-api/tests/sprint-5.test.ts — Fixed seed discovery, cross-mall test, simplified beforeAll
 3. CREATED: mini-services/crm-api/.env — Added CRM_DATABASE_URL for local SQLite database
+
+---
+Task ID: 5-plan-selection
+Agent: Sprint 5 Scope Closure Lead
+Task: Implement plan-based unit selection in Reservation and Contract create flows
+
+Work Log:
+- Phase 1 (Audit): Read all existing code — reservations-page.tsx, contracts-page.tsx, floor-plan-detail-page.tsx, floor-plans-page.tsx, types/index.ts, api-client.ts, floor-plans.controller.ts
+- Phase 2 (Reusable Component): Created `/src/components/floor-plan-unit-selector.tsx` — shared component with:
+  - Mall → Floor (optional) → Active Floor Plan cascading selectors
+  - Floor plan viewer with mapped unit overlays (reuses shape coordinates parsing from detail page)
+  - Click-to-toggle unit selection with visual feedback (green highlight, checkmark, ring)
+  - Selected units summary list with status badges
+  - Confirm button to apply selection
+  - Props: selectedUnitIds, onSelectionChange, initialMallId
+- Phase 3 (Reservation Integration): Updated `reservations-page.tsx`:
+  - Added "Search / List" and "Floor Plan" toggle tabs in the Units section of Create/Edit dialog
+  - Floor Plan tab renders FloorPlanUnitSelector
+  - Selected units from plan are merged into form.unitIds
+  - Existing search/dropdown unit selection preserved and functional
+- Phase 4 (Contract Integration): Updated `contracts-page.tsx`:
+  - Added same toggle tabs in Step 1 (Select Units) of the 4-step create wizard
+  - Floor Plan tab renders FloorPlanUnitSelector
+  - Plan selection resets pricing (pricingResult null) when units change
+  - Existing search/dropdown unit selection preserved and functional
+- Phase 5 (Lint): Fixed 2 JSX closing tag bugs (SelectItem), 1 unused eslint-disable directive — all clean
+- Phase 6 (Tests): Added Suite 6 "Plan-Based Unit Selection API Support" to sprint-5.test.ts (5 tests):
+  1. Plan detail returns mapped unit IDs usable in reservation flow
+  2. Reservation created with plan-selected unit IDs succeeds or validates conflict (201/409)
+  3. Contract created with plan-selected unit IDs succeeds (201)
+  4. Active plan filter returns only active plans for selector
+  5. Plan detail includes unit status for eligibility display
+- Phase 7 (Full Regression): All 6 sprint suites pass
+
+Stage Summary:
+- NEW: src/components/floor-plan-unit-selector.tsx — Shared reusable component
+- MODIFIED: src/app/(crm)/reservations/reservations-page.tsx — Floor Plan tab in Create/Edit
+- MODIFIED: src/app/(crm)/contracts/contracts-page.tsx — Floor Plan tab in Create Step 1
+- MODIFIED: mini-services/crm-api/tests/sprint-5.test.ts — 5 new tests (Suite 6)
+- No backend changes required (existing APIs fully support the workflow)
+- Component is shared between Reservation and Contract flows via import
+
+Test Results:
+- Sprint 1: 66/66 pass ✅
+- Sprint 1.5: 23/23 pass ✅
+- Sprint 2: 61/61 pass ✅
+- Sprint 3: 61/61 pass ✅
+- Sprint 4: 48/48 pass ✅
+- Sprint 5: 43/43 pass ✅ (was 38, +5 new plan-selection tests)
+- Grand total: 302 tests, 0 failures
