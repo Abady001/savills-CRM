@@ -7,7 +7,8 @@
  *   - Run with: bun test
  */
 
-import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
+import { describe, test, expect, beforeAll } from 'bun:test';
+import { reseedDatabase } from './helpers/reseed';
 
 const API = 'http://127.0.0.1:3001';
 
@@ -26,33 +27,10 @@ let seedMall2Id: string; // SSC - Sunset Shopping Center
 let seedFloorId: string; // Ground Floor of CPM (has units)
 let seedFloorB1Id: string; // Basement 1 of CPM (has units)
 
-// ─── Test Isolation: Reseed before all tests ─────────────────────────────
-let _reseedDone = false;
-
+// ─── Test Isolation: Reseed database before all tests ─────────────────
+e
 beforeAll(async () => {
-  // Login as admin
-  const loginRes = await fetch('http://127.0.0.1:3001/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }),
-  });
-  const loginData = await loginRes.json();
-  const token = loginData.data?.accessToken;
-  if (!token) throw new Error('Failed to login for reseed');
-
-  // Reseed database
-  const reseedRes = await fetch('http://127.0.0.1:3001/auth/reseed', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  const reseedData = await reseedRes.json();
-  if (reseedRes.status !== 200) {
-    throw new Error(`Reseed failed: ${JSON.stringify(reseedData)}`);
-  }
-  _reseedDone = true;
+  await reseedDatabase();
 });
 
 // ─── Helper ──────────────────────────────────────────────────────────────────
