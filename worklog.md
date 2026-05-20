@@ -175,3 +175,32 @@ Changes Made:
 4. MODIFIED: src/modules/contracts/contracts.service.ts — Added getContractApprovals() method
 5. MODIFIED: tests/sprint-4.test.ts — Updated 15 route paths (9 PATCH + 6 GET approvals)
 6. MODIFIED: src/app/(crm)/contracts/[id]/contract-detail-page.tsx — Updated approval history API path
+
+---
+Task ID: 5-verification
+Agent: Sprint 5 Verification & Fix Lead
+Task: Verify Sprint 5 implementation, fix frontend/backend mismatches, ensure app runs correctly
+
+Work Log:
+- Audited Sprint 5 backend modules: FloorPlansController (8 routes), DashboardController (4 routes) — both fully implemented
+- Audited Sprint 5 frontend: FloorPlansPage, DashboardPage, FloorPlanDetailPage — all exist
+- Fixed DashboardPage field mapping mismatches:
+  1. DashboardSummary: `activeLeads` → `activeLeadCount`, `activeContracts` → `activeContractCount`, `pendingApprovals` → `pendingApprovalCount`
+  2. OccupancyData: `available` → `availableUnits`, `negotiation` → `negotiationUnits`, `hold` → `holdUnits`, `contracted` → `contractedUnits`, `unrentable` → `unrentableUnits`; added `occupancyRate` field
+  3. PendingApproval: `stage` → `approvalStage`; added `contractId` and `contractStatus` fields
+- Fixed sprint-5.test.ts lint errors: replaced `require()` calls with existing top-level imports
+- Created `.env` file for CRM API with CRM_DATABASE_URL setting
+- Verified full stack: Next.js (3000) + NestJS CRM API (3001) + Caddy gateway (81)
+- Verified API endpoints: login, dashboard/summary, dashboard/occupancy all return correct data
+- Lint passes cleanly (0 errors, 0 warnings)
+
+Stage Summary:
+- Sprint 5 backend: 12 new endpoints (Floor Plans: 8, Dashboard: 4)
+- Running endpoint total: 51 + 12 = 63 unique business endpoints
+- Both servers verified running and responding through Caddy gateway
+- All frontend pages loading correctly
+
+Changes Made:
+1. MODIFIED: src/app/(crm)/dashboard/dashboard-page.tsx — Fixed 9 field name mismatches across 3 interfaces
+2. MODIFIED: mini-services/crm-api/tests/sprint-5.test.ts — Fixed 2 require() lint errors
+3. CREATED: mini-services/crm-api/.env — Added CRM_DATABASE_URL for local SQLite database

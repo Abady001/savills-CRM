@@ -14,6 +14,7 @@
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { execSync, spawn } from 'child_process';
+// execSync and spawn are imported at top level
 import { reseedDatabase } from './helpers/reseed';
 
 const API = 'http://127.0.0.1:3001';
@@ -81,11 +82,9 @@ async function createPlan(mallId: string, floorId?: string, isActive = false) {
 
 // Helper to restart the API server after reseed
 async function restartServer() {
-  const { execSync } = require('child_process');
   try { execSync('kill $(lsof -ti:3001 2>/dev/null) 2>/dev/null', { timeout: 5000 }); } catch {}
   try { execSync('fuser -k 3001/tcp 2>/dev/null', { timeout: 5000 }); } catch {}
   await new Promise(r => setTimeout(r, 1500));
-  const { spawn } = require('child_process');
   const child = spawn('bun', ['index.ts'], {
     cwd: process.cwd(),
     env: { ...process.env, CRM_DATABASE_URL: process.env.CRM_DATABASE_URL || 'file:./prisma/dev.db' },

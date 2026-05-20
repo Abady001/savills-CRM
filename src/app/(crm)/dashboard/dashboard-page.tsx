@@ -26,20 +26,23 @@ import {
 interface DashboardSummary {
   mallCount: number;
   unitCount: number;
-  activeLeads: number;
+  leadCount: number;
+  activeLeadCount: number;
   clientCount: number;
-  activeContracts: number;
-  pendingApprovals: number;
+  contractCount: number;
+  activeContractCount: number;
+  pendingApprovalCount: number;
   totalContractValue: number;
 }
 
 interface OccupancyData {
-  available: number;
-  negotiation: number;
-  hold: number;
-  contracted: number;
-  unrentable: number;
+  availableUnits: number;
+  negotiationUnits: number;
+  holdUnits: number;
+  contractedUnits: number;
+  unrentableUnits: number;
   totalUnits: number;
+  occupancyRate: number;
 }
 
 interface UpcomingDue {
@@ -52,9 +55,11 @@ interface UpcomingDue {
 }
 
 interface PendingApproval {
+  contractId: string;
   contractNumber: string;
   clientName: string;
-  stage: string;
+  approvalStage: string;
+  contractStatus: string;
   createdAt: string;
 }
 
@@ -136,10 +141,10 @@ export function DashboardPage() {
     ? [
         { label: 'Mall Count', value: summary.mallCount.toLocaleString(), icon: Building2, color: 'text-sky-600' },
         { label: 'Unit Count', value: summary.unitCount.toLocaleString(), icon: LayoutGrid, color: 'text-violet-600' },
-        { label: 'Active Leads', value: summary.activeLeads.toLocaleString(), icon: Users, color: 'text-emerald-600' },
+        { label: 'Active Leads', value: summary.activeLeadCount.toLocaleString(), icon: Users, color: 'text-emerald-600' },
         { label: 'Clients', value: summary.clientCount.toLocaleString(), icon: UserCheck, color: 'text-teal-600' },
-        { label: 'Active Contracts', value: summary.activeContracts.toLocaleString(), icon: FileText, color: 'text-amber-600' },
-        { label: 'Pending Approvals', value: summary.pendingApprovals.toLocaleString(), icon: Clock, color: 'text-rose-600' },
+        { label: 'Active Contracts', value: summary.activeContractCount.toLocaleString(), icon: FileText, color: 'text-amber-600' },
+        { label: 'Pending Approvals', value: summary.pendingApprovalCount.toLocaleString(), icon: Clock, color: 'text-rose-600' },
         { label: 'Total Contract Value', value: `${formatCurrency(summary.totalContractValue)}`, icon: DollarSign, color: 'text-emerald-700' },
       ]
     : [];
@@ -148,17 +153,17 @@ export function DashboardPage() {
 
   const occupancyCards = occupancy
     ? [
-        { label: 'Available', value: occupancy.available, color: 'bg-green-500' },
-        { label: 'Negotiation', value: occupancy.negotiation, color: 'bg-yellow-500' },
-        { label: 'Hold', value: occupancy.hold, color: 'bg-amber-500' },
-        { label: 'Contracted', value: occupancy.contracted, color: 'bg-blue-500' },
-        { label: 'Unrentable', value: occupancy.unrentable, color: 'bg-gray-500' },
+        { label: 'Available', value: occupancy.availableUnits, color: 'bg-green-500' },
+        { label: 'Negotiation', value: occupancy.negotiationUnits, color: 'bg-yellow-500' },
+        { label: 'Hold', value: occupancy.holdUnits, color: 'bg-amber-500' },
+        { label: 'Contracted', value: occupancy.contractedUnits, color: 'bg-blue-500' },
+        { label: 'Unrentable', value: occupancy.unrentableUnits, color: 'bg-gray-500' },
       ]
     : [];
 
   const occupancyRate =
     occupancy && occupancy.totalUnits > 0
-      ? Math.round((occupancy.contracted / occupancy.totalUnits) * 100)
+      ? Math.round(occupancy.occupancyRate)
       : 0;
 
   // ─── Render ─────────────────────────────────────────────────────────────────
@@ -249,7 +254,7 @@ export function DashboardPage() {
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {occupancy.contracted} of {occupancy.totalUnits} units contracted
+                  {occupancy.contractedUnits} of {occupancy.totalUnits} units contracted
                 </p>
               </div>
 
@@ -387,10 +392,10 @@ export function DashboardPage() {
                             variant="secondary"
                             className={cn(
                               'text-xs',
-                              STAGE_COLORS[appr.stage] || ''
+                              STAGE_COLORS[appr.approvalStage] || ''
                             )}
                           >
-                            {STAGE_LABELS[appr.stage] || appr.stage}
+                            {STAGE_LABELS[appr.approvalStage] || appr.approvalStage}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-xs hidden md:table-cell whitespace-nowrap">
