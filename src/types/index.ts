@@ -175,11 +175,14 @@ export interface Client {
 }
 
 // Sprint 3 — Contracts
-export type ContractStatus = 'draft' | 'cancelled';
-export const CONTRACT_STATUSES: ContractStatus[] = ['draft', 'cancelled'];
+export type ContractStatus = 'draft' | 'pending_approval' | 'approved' | 'active' | 'cancelled';
+export const CONTRACT_STATUSES: ContractStatus[] = ['draft', 'pending_approval', 'approved', 'active', 'cancelled'];
 
 export const CONTRACT_STATUS_COLORS: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+  pending_approval: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400',
+  approved: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+  active: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
   cancelled: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
 };
 
@@ -256,3 +259,74 @@ export interface PricingResult {
   totalInsurance: number;
   grandTotal: number;
 }
+
+// Sprint 4 — Payment Schedules
+export type PaymentScheduleStatus = 'pending' | 'partially_paid' | 'paid';
+export type ChargeType = 'down_payment' | 'installment';
+export type ApprovalStatus = 'waiting' | 'pending' | 'approved' | 'rejected' | 'returned_for_edit';
+export type ApprovalStage = 'sales_manager' | 'finance' | 'management_admin';
+export type PlanType = 'monthly' | 'quarterly' | 'semi_annual' | 'annual' | 'custom';
+
+export interface PaymentSchedule {
+  id: string;
+  contractId: string;
+  installmentNumber: number;
+  chargeType: ChargeType;
+  amount: number;
+  dueDate: string;
+  status: PaymentScheduleStatus;
+  paidAmount: number;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentScheduleSummary {
+  totalScheduled: number;
+  totalPaid: number;
+  totalRemaining: number;
+}
+
+export interface PaymentScheduleResponse {
+  schedules: PaymentSchedule[];
+  summary: PaymentScheduleSummary;
+}
+
+export interface Approval {
+  id: string;
+  contractId: string;
+  approvalStage: ApprovalStage;
+  reviewerId: string | null;
+  status: ApprovalStatus;
+  comment: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  contract?: {
+    id: string;
+    contractNumber: string;
+    status: string;
+    client?: { id: string; name: string };
+  };
+  reviewer?: { id: string; name: string; role: string } | null;
+}
+
+export const PAYMENT_SCHEDULE_STATUS_COLORS: Record<string, string> = {
+  pending: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
+  partially_paid: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+  paid: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+};
+
+export const APPROVAL_STATUS_COLORS: Record<string, string> = {
+  waiting: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
+  pending: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400',
+  approved: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+  rejected: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+  returned_for_edit: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+};
+
+export const APPROVAL_STAGE_LABELS: Record<string, string> = {
+  sales_manager: 'Sales Manager',
+  finance: 'Finance',
+  management_admin: 'Management / Admin',
+};

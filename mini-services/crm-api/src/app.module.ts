@@ -7,6 +7,8 @@ import { LeadsModule } from './modules/leads/leads.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
 import { ClientsModule } from './modules/clients/clients.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
+import { PaymentSchedulesModule } from './modules/payment-schedules/payment-schedules.module';
+import { ApprovalsModule } from './modules/approvals/approvals.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -20,6 +22,8 @@ import { PrismaModule } from './prisma/prisma.module';
     ReservationsModule,
     ClientsModule,
     ContractsModule,
+    PaymentSchedulesModule,
+    ApprovalsModule,
   ],
 })
 export class AppModule {}

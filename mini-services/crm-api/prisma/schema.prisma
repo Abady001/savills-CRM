@@ -29,6 +29,7 @@ model User {
 
   leadsAssigned   Lead[]
   reservations    Reservation[]
+  approvals       Approval[]  @relation("ApprovalReviewer")
 }
 
 model Mall {
@@ -184,6 +185,7 @@ model Client {
 }
 
 // Sprint 3 — Contracts
+// Sprint 4 — Extended statuses: draft, pending_approval, approved, active, cancelled
 model Contract {
   id               String   @id @default(cuid())
   clientId         String
@@ -192,7 +194,7 @@ model Contract {
   startDate        DateTime
   endDate          DateTime
   durationMonths   Int
-  status           String   @default("draft") // draft, cancelled
+  status           String   @default("draft") // draft, pending_approval, approved, active, cancelled
   totalRent        Float    @default(0)
   totalServices    Float    @default(0)
   totalMarketing   Float    @default(0)
@@ -201,9 +203,11 @@ model Contract {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  client      Client          @relation(fields: [clientId], references: [id])
-  reservation Reservation?    @relation(fields: [reservationId], references: [id])
-  units       ContractUnit[]
+  client          Client                     @relation(fields: [clientId], references: [id])
+  reservation     Reservation?               @relation(fields: [reservationId], references: [id])
+  units           ContractUnit[]
+  paymentSchedules ContractPaymentSchedule[]
+  approvals       Approval[]
 
   @@index([status])
   @@index([clientId])
@@ -232,4 +236,44 @@ model ContractUnit {
   unit     Unit     @relation(fields: [unitId], references: [id])
 
   @@unique([contractId, unitId])
+}
+
+// Sprint 4 — Contract Payment Schedules
+model ContractPaymentSchedule {
+  id                String    @id @default(cuid())
+  contractId        String
+  installmentNumber Int
+  chargeType        String    @default("installment") // down_payment, installment
+  amount            Float     @default(0)
+  dueDate           DateTime
+  status            String    @default("pending") // pending, partially_paid, paid
+  paidAmount        Float     @default(0)
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@index([status])
+}
+
+// Sprint 4 — Approvals
+model Approval {
+  id             String    @id @default(cuid())
+  contractId     String
+  approvalStage  String    // sales_manager, finance, management_admin
+  reviewerId     String?
+  status         String    @default("waiting") // waiting, pending, approved, rejected, returned_for_edit
+  comment        String?
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  reviewer  User?    @relation("ApprovalReviewer", fields: [reviewerId], references: [id])
+
+  @@index([contractId])
+  @@index([approvalStage])
+  @@index([status])
 }

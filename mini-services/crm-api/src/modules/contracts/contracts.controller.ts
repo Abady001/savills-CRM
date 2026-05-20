@@ -72,6 +72,22 @@ export class ContractsController {
     return { data: contract };
   }
 
+  @Post(':id/submit-for-approval')
+  @Roles('Admin', 'Sales', 'Sales Manager')
+  @HttpCode(HttpStatus.OK)
+  async submitForApproval(@Param('id') id: string) {
+    const result = await this.contractsService.submitForApproval(id);
+    return { data: result };
+  }
+
+  @Post(':id/activate')
+  @Roles('Admin')
+  @HttpCode(HttpStatus.OK)
+  async activate(@Param('id') id: string) {
+    const result = await this.contractsService.activate(id);
+    return { data: result };
+  }
+
   @Delete(':id')
   @Roles('Admin')
   @HttpCode(HttpStatus.OK)

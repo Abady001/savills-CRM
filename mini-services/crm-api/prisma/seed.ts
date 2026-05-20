@@ -26,6 +26,7 @@ async function main() {
   const salesPassword = await bcrypt.hash('Sales@123', 10);
   const salesMgrPassword = await bcrypt.hash('SalesMgr@123', 10);
   const viewerPassword = await bcrypt.hash('Viewer@123', 10);
+  const financePassword = await bcrypt.hash('Finance@123', 10);
 
   const admin = await prisma.user.create({
     data: {
@@ -63,10 +64,20 @@ async function main() {
     },
   });
 
+  const finance = await prisma.user.create({
+    data: {
+      name: 'Finance User',
+      email: 'finance@mallcrm.com',
+      passwordHash: financePassword,
+      role: 'Finance',
+    },
+  });
+
   console.log('✅ Users created:');
   console.log(`   Admin: ${admin.email} (Admin@123)`);
   console.log(`   Sales: ${sales.email} (Sales@123)`);
   console.log(`   Sales Manager: ${salesMgr.email} (SalesMgr@123)`);
+  console.log(`   Finance: ${finance.email} (Finance@123)`);
   console.log(`   Viewer: ${viewer.email} (Viewer@123)\n`);
 
   // Create malls
@@ -346,11 +357,12 @@ async function main() {
     console.log(`✅ Contract created: ${contract1.contractNumber} (grand total: ${unitTotal})`);
   }
 
-  console.log('\n🎉 Sprint 3 seed completed successfully!');
+  console.log('\n🎉 Sprint 4 seed completed successfully!');
   console.log('\n--- All Test Credentials ---');
   console.log('Admin: admin@mallcrm.com / Admin@123');
   console.log('Sales: sales@mallcrm.com / Sales@123');
   console.log('Sales Manager: salesmgr@mallcrm.com / SalesMgr@123');
+  console.log('Finance: finance@mallcrm.com / Finance@123');
   console.log('Viewer: viewer@mallcrm.com / Viewer@123');
 }
 

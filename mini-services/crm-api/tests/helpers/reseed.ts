@@ -30,6 +30,8 @@ export async function reseedDatabase(): Promise<void> {
     const tx = prisma;
 
     // Clean existing data (order matters due to foreign keys)
+    await tx.approval.deleteMany();
+    await tx.contractPaymentSchedule.deleteMany();
     await tx.contractUnit.deleteMany();
     await tx.contract.deleteMany();
     await tx.client.deleteMany();
@@ -47,6 +49,7 @@ export async function reseedDatabase(): Promise<void> {
     const salesPassword = await bcrypt.hash('Sales@123', 10);
     const salesMgrPassword = await bcrypt.hash('SalesMgr@123', 10);
     const viewerPassword = await bcrypt.hash('Viewer@123', 10);
+    const financePassword = await bcrypt.hash('Finance@123', 10);
 
     const admin = await tx.user.create({
       data: { name: 'Admin User', email: 'admin@mallcrm.com', passwordHash: adminPassword, role: 'Admin' },
@@ -59,6 +62,9 @@ export async function reseedDatabase(): Promise<void> {
     });
     await tx.user.create({
       data: { name: 'Viewer User', email: 'viewer@mallcrm.com', passwordHash: viewerPassword, role: 'Viewer' },
+    });
+    await tx.user.create({
+      data: { name: 'Finance User', email: 'finance@mallcrm.com', passwordHash: financePassword, role: 'Finance' },
     });
 
     // ─── Malls ─────────────────────────────────────────────────────────────

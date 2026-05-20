@@ -8,12 +8,14 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateContractDto } from './dto/create-contract.dto';
 import { UpdateContractDto } from './dto/update-contract.dto';
 import { PricingService } from '../pricing/pricing.service';
+import { ApprovalsService } from '../approvals/approvals.service';
 
 @Injectable()
 export class ContractsService {
   constructor(
     private prisma: PrismaService,
     private pricingService: PricingService,
+    private approvalsService: ApprovalsService,
   ) {}
 
   private async generateContractNumber(): Promise<string> {
@@ -211,6 +213,23 @@ export class ContractsService {
   async update(id: string, dto: UpdateContractDto) {
     const contract = await this.findById(id);
 
+    if (dto.status !== undefined) {
+      // Enforce status transition rules:
+      // Draft: can change to cancelled
+      // Other statuses: no changes via PATCH (use workflow endpoints)
+      if (contract.status === 'draft') {
+        if (dto.status !== 'cancelled') {
+          throw new BadRequestException(
+            `Draft contract can only be changed to "cancelled" via PATCH. Use workflow endpoints for other transitions. Current status: ${contract.status}, requested: ${dto.status}`,
+          );
+        }
+      } else {
+        throw new BadRequestException(
+          `Contract with status "${contract.status}" cannot be updated via PATCH. Use workflow endpoints (submit-for-approval, activate) for status transitions.`,
+        );
+      }
+    }
+
     return this.prisma.contract.update({
       where: { id },
       data: {
@@ -234,6 +253,160 @@ export class ContractsService {
           },
         },
       },
+    });
+  }
+
+  async submitForApproval(id: string) {
+    const contract = await this.findById(id);
+
+    if (contract.status !== 'draft') {
+      throw new BadRequestException(
+        `Contract must be in draft status to submit for approval. Current status: ${contract.status}`,
+      );
+    }
+
+    // Verify contract has at least one payment schedule row
+    const scheduleCount = await this.prisma.contractPaymentSchedule.count({
+      where: { contractId: id },
+    });
+
+    if (scheduleCount === 0) {
+      throw new BadRequestException(
+        'Contract must have at least one payment schedule row before submitting for approval.',
+      );
+    }
+
+    // Verify payment schedule total equals grand total
+    const schedules = await this.prisma.contractPaymentSchedule.findMany({
+      where: { contractId: id },
+    });
+
+    const scheduleTotal = Math.round(
+      schedules.reduce((sum, s) => sum + s.amount, 0) * 100,
+    ) / 100;
+
+    if (Math.abs(scheduleTotal - contract.grandTotal) > 0.01) {
+      throw new BadRequestException(
+        `Payment schedule total (${scheduleTotal}) must equal contract grand total (${contract.grandTotal}).`,
+      );
+    }
+
+    // Delete old approvals for this contract (resubmission support)
+    await this.prisma.approval.deleteMany({
+      where: { contractId: id },
+    });
+
+    return this.prisma.$transaction(async (tx) => {
+      // Set contract status to pending_approval
+      const updatedContract = await tx.contract.update({
+        where: { id },
+        data: { status: 'pending_approval' },
+        include: {
+          client: {
+            select: { id: true, name: true, phone: true, clientType: true },
+          },
+          reservation: {
+            select: { id: true, reservationNumber: true },
+          },
+          units: {
+            include: {
+              unit: {
+                include: {
+                  mall: { select: { id: true, name: true, code: true } },
+                  floor: { select: { id: true, name: true, floorNumber: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      // Create 3 approval stages
+      await tx.approval.createMany({
+        data: [
+          {
+            contractId: id,
+            approvalStage: 'sales_manager',
+            status: 'pending',
+          },
+          {
+            contractId: id,
+            approvalStage: 'finance',
+            status: 'waiting',
+          },
+          {
+            contractId: id,
+            approvalStage: 'management_admin',
+            status: 'waiting',
+          },
+        ],
+      });
+
+      return updatedContract;
+    });
+  }
+
+  async activate(id: string) {
+    const contract = await this.findById(id);
+
+    if (contract.status !== 'approved') {
+      throw new BadRequestException(
+        `Contract must be approved before activation. Current status: ${contract.status}`,
+      );
+    }
+
+    // Verify contract has at least one payment schedule row
+    const scheduleCount = await this.prisma.contractPaymentSchedule.count({
+      where: { contractId: id },
+    });
+
+    if (scheduleCount === 0) {
+      throw new BadRequestException(
+        'Contract must have at least one payment schedule row before activation.',
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Set contract status to active
+      const updatedContract = await tx.contract.update({
+        where: { id },
+        data: { status: 'active' },
+        include: {
+          client: {
+            select: { id: true, name: true, phone: true, clientType: true },
+          },
+          reservation: {
+            select: { id: true, reservationNumber: true },
+          },
+          units: {
+            include: {
+              unit: {
+                include: {
+                  mall: { select: { id: true, name: true, code: true } },
+                  floor: { select: { id: true, name: true, floorNumber: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      // Set all linked units to "Contracted"
+      const contractUnits = await tx.contractUnit.findMany({
+        where: { contractId: id },
+        select: { unitId: true },
+      });
+
+      if (contractUnits.length > 0) {
+        await tx.unit.updateMany({
+          where: {
+            id: { in: contractUnits.map((cu) => cu.unitId) },
+          },
+          data: { status: 'Contracted' },
+        });
+      }
+
+      return updatedContract;
     });
   }
 
