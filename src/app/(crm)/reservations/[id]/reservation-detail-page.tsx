@@ -4,17 +4,23 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth';
-import type { Reservation } from '@/types';
+import type { Reservation, Client, Contract, PricingResult } from '@/types';
 import { RESERVATION_STATUS_COLORS } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
-import { ArrowLeft, CalendarOff, Building2, Loader2 } from 'lucide-react';
+import { ArrowLeft, CalendarOff, Building2, Loader2, FileText, Calculator } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+
+const formatCurrency = (amount: number) => new Intl.NumberFormat('en-US').format(Math.round(amount));
 
 export function ReservationDetailPage() {
   const params = useParams();
@@ -28,6 +34,21 @@ export function ReservationDetailPage() {
   const [loading, setLoading] = useState(true);
   const [formLoading, setFormLoading] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+
+  // Convert to Contract state
+  const [convertOpen, setConvertOpen] = useState(false);
+  const [convertLoading, setConvertLoading] = useState(false);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [selectedClientId, setSelectedClientId] = useState('');
+  const [convertClientType, setConvertClientType] = useState('individual');
+  const [convertAddress, setConvertAddress] = useState('');
+  const [convertNationalId, setConvertNationalId] = useState('');
+  const [convertCommercialRegister, setConvertCommercialRegister] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [durationMonths, setDurationMonths] = useState(12);
+  const [pricingPreview, setPricingPreview] = useState<PricingResult | null>(null);
+  const [pricingLoading, setPricingLoading] = useState(false);
 
   const fetchReservation = useCallback(async () => {
     try {
@@ -62,6 +83,75 @@ export function ReservationDetailPage() {
     }
   }
 
+  function openConvertDialog() {
+    setSelectedClientId('');
+    setConvertClientType('individual');
+    setConvertAddress('');
+    setConvertNationalId('');
+    setConvertCommercialRegister('');
+    setPricingPreview(null);
+    // Set default dates (2 weeks from now, 12 months)
+    const now = new Date();
+    const sd = new Date(now);
+    sd.setDate(sd.getDate() + 14);
+    const ed = new Date(sd);
+    ed.setMonth(ed.getMonth() + 12);
+    setStartDate(sd.toISOString().split('T')[0]);
+    setEndDate(ed.toISOString().split('T')[0]);
+    setDurationMonths(12);
+    setConvertOpen(true);
+    // Load clients
+    apiFetch<Client[]>('/clients').then(setClients).catch(() => {});
+  }
+
+  async function handleCalculatePricing() {
+    if (!reservation?.units) return;
+    setPricingLoading(true);
+    try {
+      const unitIds = reservation.units.map((ru) => ru.unitId);
+      const result = await apiFetch<PricingResult>('/contracts/calculate', {
+        method: 'POST',
+        body: JSON.stringify({ unitIds }),
+      });
+      setPricingPreview(result);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to calculate pricing');
+    } finally {
+      setPricingLoading(false);
+    }
+  }
+
+  async function handleConvertToContract() {
+    if (!reservation) return;
+    setConvertLoading(true);
+    try {
+      const unitIds = reservation.units?.map((ru) => ru.unitId) || [];
+      const payload: Record<string, unknown> = {
+        unitIds,
+        startDate,
+        endDate,
+        durationMonths: Number(durationMonths),
+      };
+      if (selectedClientId) payload.clientId = selectedClientId;
+      if (convertClientType) payload.clientType = convertClientType;
+      if (convertAddress) payload.address = convertAddress;
+      if (convertNationalId) payload.nationalId = convertNationalId;
+      if (convertCommercialRegister) payload.commercialRegister = convertCommercialRegister;
+
+      const contract = await apiFetch<Contract>(`/reservations/${reservation.id}/convert-to-contract`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      toast.success('Reservation converted to contract');
+      setConvertOpen(false);
+      router.push(`/contracts/${contract.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to convert to contract');
+    } finally {
+      setConvertLoading(false);
+    }
+  }
+
   const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString();
 
   if (loading) {
@@ -79,7 +169,7 @@ export function ReservationDetailPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 flex-wrap">
         <Button variant="ghost" size="icon" asChild>
           <Link href="/reservations">
             <ArrowLeft className="w-5 h-5" />
@@ -96,10 +186,16 @@ export function ReservationDetailPage() {
           {reservation.status}
         </Badge>
         {canManage && reservation.status === 'active' && (
-          <Button variant="destructive" size="sm" onClick={() => setCancelOpen(true)}>
-            <CalendarOff className="w-4 h-4 mr-1" />
-            Cancel
-          </Button>
+          <>
+            <Button size="sm" onClick={openConvertDialog}>
+              <FileText className="w-4 h-4 mr-1" />
+              Convert to Contract
+            </Button>
+            <Button variant="destructive" size="sm" onClick={() => setCancelOpen(true)}>
+              <CalendarOff className="w-4 h-4 mr-1" />
+              Cancel
+            </Button>
+          </>
         )}
       </div>
 
@@ -113,10 +209,9 @@ export function ReservationDetailPage() {
             <div>
               <p className="text-sm font-medium text-muted-foreground">Lead</p>
               {reservation.lead ? (
-                <div>
-                  <p className="text-sm">{reservation.lead.name}</p>
-                  <p className="text-xs text-muted-foreground">{reservation.lead.phone}</p>
-                </div>
+                <Link href={`/leads/${reservation.lead.id}`} className="text-sm hover:underline">
+                  {reservation.lead.name}
+                </Link>
               ) : (
                 <p className="text-sm text-muted-foreground">No lead</p>
               )}
@@ -237,6 +332,146 @@ export function ReservationDetailPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Convert to Contract Dialog */}
+      <Dialog open={convertOpen} onOpenChange={setConvertOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Convert Reservation to Contract</DialogTitle>
+            <DialogDescription>
+              Create a draft contract from reservation <strong>{reservation.reservationNumber}</strong>.
+              {reservation.lead && ` Lead: ${reservation.lead.name}`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Client Selection */}
+            <div className="space-y-2">
+              <Label>Client</Label>
+              <Select value={selectedClientId || '__none__'} onValueChange={(v) => setSelectedClientId(v === '__none__' ? '' : v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select existing client or create from lead" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Create new from lead</SelectItem>
+                  {clients.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.name} ({c.clientType})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* If creating new client from lead */}
+            {!selectedClientId && (
+              <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+                <p className="text-sm font-medium">New Client Details</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Client Type *</Label>
+                    <Select value={convertClientType} onValueChange={setConvertClientType}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="individual">Individual</SelectItem>
+                        <SelectItem value="company">Company</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Address</Label>
+                    <Input value={convertAddress} onChange={(e) => setConvertAddress(e.target.value)} placeholder="Address (optional)" />
+                  </div>
+                  {convertClientType === 'individual' && (
+                    <div className="space-y-2">
+                      <Label>National ID</Label>
+                      <Input value={convertNationalId} onChange={(e) => setConvertNationalId(e.target.value)} placeholder="National ID" />
+                    </div>
+                  )}
+                  {convertClientType === 'company' && (
+                    <div className="space-y-2">
+                      <Label>Commercial Register</Label>
+                      <Input value={convertCommercialRegister} onChange={(e) => setConvertCommercialRegister(e.target.value)} placeholder="CR number" />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <Separator />
+
+            {/* Contract Dates */}
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label>Start Date *</Label>
+                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>End Date *</Label>
+                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Duration (months) *</Label>
+                <Input type="number" min={1} value={durationMonths} onChange={(e) => setDurationMonths(Number(e.target.value))} />
+              </div>
+            </div>
+
+            {/* Calculate Pricing */}
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={handleCalculatePricing}
+              disabled={pricingLoading || !startDate || !endDate}
+            >
+              {pricingLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Calculator className="w-4 h-4 mr-2" />}
+              Calculate Pricing Preview
+            </Button>
+
+            {/* Pricing Preview */}
+            {pricingPreview && (
+              <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+                <p className="text-sm font-medium">Pricing Breakdown</p>
+                {pricingPreview.units.map((line, idx) => (
+                  <div key={idx} className="text-xs space-y-1 p-2 rounded border bg-background">
+                    <p className="font-medium">{line.unitCode} — {line.unitName}</p>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-muted-foreground">
+                      <span>Int. Rent: {formatCurrency(line.internalRent)}</span>
+                      <span>Ext. Rent: {formatCurrency(line.externalRent)}</span>
+                      <span>Int. Services: {formatCurrency(line.internalServices)}</span>
+                      <span>Ext. Services: {formatCurrency(line.externalServices)}</span>
+                      <span>Marketing ({line.marketingPercentage}%): {formatCurrency(line.marketingFee)}</span>
+                      <span>Insurance: {formatCurrency(line.insurance)}</span>
+                    </div>
+                    <p className="font-medium text-foreground pt-1">Unit Total: {formatCurrency(line.unitTotal)}</p>
+                  </div>
+                ))}
+                <Separator />
+                <div className="text-sm space-y-1">
+                  <div className="flex justify-between"><span>Total Rent</span><span>{formatCurrency(pricingPreview.totalRent)}</span></div>
+                  <div className="flex justify-between"><span>Total Services</span><span>{formatCurrency(pricingPreview.totalServices)}</span></div>
+                  <div className="flex justify-between"><span>Total Marketing</span><span>{formatCurrency(pricingPreview.totalMarketing)}</span></div>
+                  <div className="flex justify-between"><span>Total Insurance</span><span>{formatCurrency(pricingPreview.totalInsurance)}</span></div>
+                  <Separator />
+                  <div className="flex justify-between font-bold text-base">
+                    <span>Grand Total</span>
+                    <span>{formatCurrency(pricingPreview.grandTotal)}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConvertOpen(false)}>Cancel</Button>
+            <Button
+              onClick={handleConvertToContract}
+              disabled={convertLoading || !startDate || !endDate || durationMonths < 1}
+            >
+              {convertLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              <FileText className="w-4 h-4 mr-1" />
+              Create Contract
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

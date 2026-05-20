@@ -5,9 +5,21 @@ import { FloorsModule } from './modules/floors/floors.module';
 import { UnitsModule } from './modules/units/units.module';
 import { LeadsModule } from './modules/leads/leads.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
+import { ClientsModule } from './modules/clients/clients.module';
+import { ContractsModule } from './modules/contracts/contracts.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, MallsModule, FloorsModule, UnitsModule, LeadsModule, ReservationsModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    MallsModule,
+    FloorsModule,
+    UnitsModule,
+    LeadsModule,
+    ReservationsModule,
+    ClientsModule,
+    ContractsModule,
+  ],
 })
 export class AppModule {}

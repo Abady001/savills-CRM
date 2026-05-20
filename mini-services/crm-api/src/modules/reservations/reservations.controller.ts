@@ -15,12 +15,45 @@ import { UpdateReservationDto } from './dto/update-reservation.dto';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/auth/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString, IsDateString, IsNumber, Min, IsIn } from 'class-validator';
 
 class QueryReservationsDto {
   @IsOptional()
   @IsString()
   status?: string;
+}
+
+class ConvertReservationToContractDto {
+  @IsOptional()
+  @IsString()
+  clientId?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['individual', 'company'])
+  clientType?: string;
+
+  @IsOptional()
+  @IsString()
+  nationalId?: string;
+
+  @IsOptional()
+  @IsString()
+  commercialRegister?: string;
+
+  @IsOptional()
+  @IsString()
+  address?: string;
+
+  @IsDateString()
+  startDate!: string;
+
+  @IsDateString()
+  endDate!: string;
+
+  @IsNumber()
+  @Min(1)
+  durationMonths!: number;
 }
 
 @Controller('reservations')
@@ -63,5 +96,24 @@ export class ReservationsController {
   async cancel(@Param('id') id: string, @Request() req: any) {
     const reservation = await this.reservationsService.cancel(id, req.user.id);
     return { data: reservation };
+  }
+
+  @Post(':id/convert-to-contract')
+  @Roles('Admin', 'Sales', 'Sales Manager')
+  async convertToContract(
+    @Param('id') id: string,
+    @Body() dto: ConvertReservationToContractDto,
+  ) {
+    const contract = await this.reservationsService.convertToContract(id, {
+      clientId: dto.clientId,
+      clientType: dto.clientType,
+      nationalId: dto.nationalId,
+      commercialRegister: dto.commercialRegister,
+      address: dto.address,
+      startDate: dto.startDate,
+      endDate: dto.endDate,
+      durationMonths: dto.durationMonths,
+    });
+    return { data: contract };
   }
 }

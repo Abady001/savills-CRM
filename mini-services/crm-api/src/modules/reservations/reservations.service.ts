@@ -8,6 +8,17 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { UpdateReservationDto } from './dto/update-reservation.dto';
 
+export interface ReservationConversionData {
+  clientId?: string;
+  clientType?: string;
+  nationalId?: string;
+  commercialRegister?: string;
+  address?: string;
+  startDate: string;
+  endDate: string;
+  durationMonths: number;
+}
+
 @Injectable()
 export class ReservationsService {
   constructor(private prisma: PrismaService) {}
@@ -344,6 +355,212 @@ export class ReservationsService {
           },
         },
       },
+    });
+  }
+
+  async convertToContract(reservationId: string, data: ReservationConversionData) {
+    const reservation = await this.findById(reservationId);
+
+    // Validate reservation status
+    if (reservation.status === 'cancelled') {
+      throw new BadRequestException(
+        `Reservation "${reservation.reservationNumber}" is cancelled and cannot be converted`,
+      );
+    }
+    if (reservation.status === 'converted') {
+      throw new BadRequestException(
+        `Reservation "${reservation.reservationNumber}" has already been converted to a contract`,
+      );
+    }
+    if (reservation.status === 'expired') {
+      throw new BadRequestException(
+        `Reservation "${reservation.reservationNumber}" has expired and cannot be converted`,
+      );
+    }
+
+    // Get reservation unit IDs
+    const resUnits = await this.prisma.reservationUnit.findMany({
+      where: { reservationId },
+      select: { unitId: true },
+    });
+    const unitIds = resUnits.map((ru) => ru.unitId);
+
+    if (unitIds.length === 0) {
+      throw new BadRequestException('Reservation has no units');
+    }
+
+    // Determine client
+    let clientId = data.clientId;
+
+    if (!clientId && reservation.leadId) {
+      // Check if lead already has a client
+      const existingClient = await this.prisma.client.findUnique({
+        where: { leadId: reservation.leadId },
+      });
+
+      if (existingClient) {
+        clientId = existingClient.id;
+      } else if (data.clientType) {
+        // Create client from lead
+        const lead = await this.prisma.lead.findUnique({
+          where: { id: reservation.leadId },
+        });
+        if (lead) {
+          const newClient = await this.prisma.client.create({
+            data: {
+              leadId: lead.id,
+              name: lead.name,
+              phone: lead.phone,
+              email: lead.email,
+              clientType: data.clientType,
+              nationalId: data.nationalId,
+              commercialRegister: data.commercialRegister,
+              address: data.address,
+            },
+          });
+          clientId = newClient.id;
+
+          // Update lead status
+          await this.prisma.lead.update({
+            where: { id: lead.id },
+            data: { status: 'contracted' },
+          });
+        }
+      }
+    }
+
+    if (!clientId) {
+      throw new BadRequestException(
+        'No client available for this reservation. Provide a clientId or clientType with reservation lead to create a new client.',
+      );
+    }
+
+    // Validate client
+    const client = await this.prisma.client.findUnique({
+      where: { id: clientId },
+    });
+    if (!client) {
+      throw new NotFoundException(`Client with ID "${clientId}" not found`);
+    }
+
+    // Validate dates
+    const startDate = new Date(data.startDate);
+    const endDate = new Date(data.endDate);
+    if (endDate < startDate) {
+      throw new BadRequestException('endDate must be greater than or equal to startDate');
+    }
+    if (data.durationMonths < 1) {
+      throw new BadRequestException('durationMonths must be at least 1');
+    }
+
+    // Calculate pricing
+    const units = await this.prisma.unit.findMany({
+      where: { id: { in: unitIds } },
+    });
+
+    const pricingLines = units.map((unit) => {
+      const internalRent = unit.internalArea * unit.rentPriceInternal;
+      const externalRent = unit.externalArea * unit.rentPriceExternal;
+      const totalRent = internalRent + externalRent;
+      const internalServices = unit.internalArea * unit.servicePriceInternal;
+      const externalServices = unit.externalArea * unit.servicePriceExternal;
+      const totalServices = internalServices + externalServices;
+      const marketingFee = totalRent * (unit.marketingPercentage / 100);
+      const insurance =
+        unit.insuranceType === 'fixed_amount'
+          ? unit.insuranceValue
+          : totalRent * (unit.insuranceValue / 100);
+      const unitTotal = totalRent + totalServices + marketingFee + insurance;
+
+      return { unit, totalRent, totalServices, marketingFee, insurance, unitTotal };
+    });
+
+    const totalRent = pricingLines.reduce((sum, l) => sum + l.totalRent, 0);
+    const totalServices = pricingLines.reduce((sum, l) => sum + l.totalServices, 0);
+    const totalMarketing = pricingLines.reduce((sum, l) => sum + l.marketingFee, 0);
+    const totalInsurance = pricingLines.reduce((sum, l) => sum + l.insurance, 0);
+    const grandTotal = pricingLines.reduce((sum, l) => sum + l.unitTotal, 0);
+
+    // Generate contract number
+    const now = new Date();
+    const dateStr =
+      now.getFullYear().toString() +
+      String(now.getMonth() + 1).padStart(2, '0') +
+      String(now.getDate()).padStart(2, '0');
+
+    let contractNumber: string | null = null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const suffix = String(Math.floor(Math.random() * 9999) + 1).padStart(4, '0');
+      const candidate = `CTR-${dateStr}-${suffix}`;
+      const existing = await this.prisma.contract.findUnique({ where: { contractNumber: candidate } });
+      if (!existing) {
+        contractNumber = candidate;
+        break;
+      }
+    }
+    if (!contractNumber) {
+      throw new BadRequestException('Failed to generate a unique contract number');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Mark reservation as converted
+      await tx.reservation.update({
+        where: { id: reservationId },
+        data: { status: 'converted' },
+      });
+
+      // Create contract
+      const contract = await tx.contract.create({
+        data: {
+          clientId,
+          reservationId,
+          contractNumber,
+          startDate,
+          endDate,
+          durationMonths: data.durationMonths,
+          status: 'draft',
+          totalRent: Math.round(totalRent * 100) / 100,
+          totalServices: Math.round(totalServices * 100) / 100,
+          totalMarketing: Math.round(totalMarketing * 100) / 100,
+          totalInsurance: Math.round(totalInsurance * 100) / 100,
+          grandTotal: Math.round(grandTotal * 100) / 100,
+          units: {
+            create: pricingLines.map((line) => ({
+              unitId: line.unit.id,
+              internalAreaSnapshot: line.unit.internalArea,
+              externalAreaSnapshot: line.unit.externalArea,
+              rentPriceInternalSnapshot: line.unit.rentPriceInternal,
+              rentPriceExternalSnapshot: line.unit.rentPriceExternal,
+              servicePriceInternalSnapshot: line.unit.servicePriceInternal,
+              servicePriceExternalSnapshot: line.unit.servicePriceExternal,
+              marketingPercentageSnapshot: line.unit.marketingPercentage,
+              insuranceTypeSnapshot: line.unit.insuranceType,
+              insuranceValueSnapshot: line.unit.insuranceValue,
+              unitTotal: Math.round(line.unitTotal * 100) / 100,
+            })),
+          },
+        },
+        include: {
+          client: {
+            select: { id: true, name: true, phone: true, clientType: true },
+          },
+          reservation: {
+            select: { id: true, reservationNumber: true },
+          },
+          units: {
+            include: {
+              unit: {
+                include: {
+                  mall: { select: { id: true, name: true, code: true } },
+                  floor: { select: { id: true, name: true, floorNumber: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      return contract;
     });
   }
 }

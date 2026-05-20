@@ -9,6 +9,9 @@ async function main() {
   console.log('🌱 Seeding Mall CRM database...\n');
 
   // Clean existing data (order matters due to foreign keys)
+  await prisma.contractUnit.deleteMany();
+  await prisma.contract.deleteMany();
+  await prisma.client.deleteMany();
   await prisma.reservationUnit.deleteMany();
   await prisma.reservation.deleteMany();
   await prisma.leadUnitInterest.deleteMany();
@@ -234,16 +237,17 @@ async function main() {
 
   console.log('✅ Lead unit interests created\n');
 
-  // Create a reservation
+  // Create reservations
   const now = new Date();
   const startDate = new Date(now);
   startDate.setDate(startDate.getDate() + 1);
   const holdUntil = new Date(startDate);
   holdUntil.setDate(holdUntil.getDate() + 7);
 
+  let reservation1: any = null;
   if (unitGF002) {
     const resNum = `RES-${startDate.toISOString().slice(0, 10).replace(/-/g, '')}-0001`;
-    const reservation = await prisma.reservation.create({
+    reservation1 = await prisma.reservation.create({
       data: {
         reservationNumber: resNum,
         leadId: lead1.id,
@@ -257,12 +261,102 @@ async function main() {
         },
       },
     });
-    console.log(`✅ Reservation created: ${reservation.reservationNumber}`);
+    console.log(`✅ Reservation created: ${reservation1.reservationNumber}`);
   }
 
-  console.log('\n🎉 Sprint 2 seed completed successfully!');
-  console.log('\n--- Sprint 2 Test Credentials ---');
-  console.log('Sales Manager: salesmgr@mallcrm.com / SalesMgr@123');
+  console.log('\n🎉 Sprint 2 seed completed successfully!\n');
+
+  // --- Sprint 3 Seed Data ---
+
+  // Create a client from lead3 (direct conversion)
+  const client1 = await prisma.client.create({
+    data: {
+      leadId: lead3.id,
+      name: 'TechZone Solutions',
+      phone: '+20 111 555 7777',
+      clientType: 'company',
+      commercialRegister: 'CR-2024-00123',
+      address: '45 Technology Park, Smart City',
+    },
+  });
+
+  // Update lead3 status to contracted
+  await prisma.lead.update({
+    where: { id: lead3.id },
+    data: { status: 'contracted' },
+  });
+
+  // Create a standalone client (no lead)
+  const client2 = await prisma.client.create({
+    data: {
+      name: 'Al-Mansour Trading Co.',
+      phone: '+20 100 444 8888',
+      email: 'info@almansour-trading.com',
+      clientType: 'individual',
+      nationalId: '28501010112345',
+      address: '78 Commerce Street, Cairo',
+    },
+  });
+
+  console.log('✅ Clients created:');
+  console.log(`   ${client1.name} (company) - from Lead: ${lead3.name}`);
+  console.log(`   ${client2.name} (individual)\n`);
+
+  // Create a draft contract for client1 with unit2 (GF-002)
+  if (unitGF002) {
+    const contractDate = new Date(now);
+    contractDate.setDate(contractDate.getDate() + 15);
+    const contractEnd = new Date(contractDate);
+    contractEnd.setMonth(contractEnd.getMonth() + 12);
+
+    // Calculate pricing for unit2
+    const internalRent = unitGF002.internalArea * unitGF002.rentPriceInternal; // 200 * 280000 = 56,000,000
+    const externalRent = unitGF002.externalArea * unitGF002.rentPriceExternal; // 0 * 0 = 0
+    const totalRent = internalRent + externalRent;
+    const internalServices = unitGF002.internalArea * unitGF002.servicePriceInternal; // 200 * 35000 = 7,000,000
+    const externalServices = unitGF002.externalArea * unitGF002.servicePriceExternal; // 0
+    const totalServices = internalServices + externalServices;
+    const marketingFee = totalRent * (unitGF002.marketingPercentage / 100); // 56M * 3% = 1,680,000
+    const insurance = unitGF002.insuranceType === 'fixed_amount'
+      ? unitGF002.insuranceValue
+      : totalRent * (unitGF002.insuranceValue / 100); // fixed: 5000
+    const unitTotal = totalRent + totalServices + marketingFee + insurance;
+
+    const contractNum = `CTR-${contractDate.toISOString().slice(0, 10).replace(/-/g, '')}-0001`;
+    const contract1 = await prisma.contract.create({
+      data: {
+        clientId: client1.id,
+        contractNumber: contractNum,
+        startDate: contractDate,
+        endDate: contractEnd,
+        durationMonths: 12,
+        status: 'draft',
+        totalRent,
+        totalServices,
+        totalMarketing: marketingFee,
+        totalInsurance: insurance,
+        grandTotal: unitTotal,
+        units: {
+          create: {
+            unitId: unitGF002.id,
+            internalAreaSnapshot: unitGF002.internalArea,
+            externalAreaSnapshot: unitGF002.externalArea,
+            rentPriceInternalSnapshot: unitGF002.rentPriceInternal,
+            rentPriceExternalSnapshot: unitGF002.rentPriceExternal,
+            servicePriceInternalSnapshot: unitGF002.servicePriceInternal,
+            servicePriceExternalSnapshot: unitGF002.servicePriceExternal,
+            marketingPercentageSnapshot: unitGF002.marketingPercentage,
+            insuranceTypeSnapshot: unitGF002.insuranceType,
+            insuranceValueSnapshot: unitGF002.insuranceValue,
+            unitTotal,
+          },
+        },
+      },
+    });
+    console.log(`✅ Contract created: ${contract1.contractNumber} (grand total: ${unitTotal})`);
+  }
+
+  console.log('\n🎉 Sprint 3 seed completed successfully!');
   console.log('\n--- All Test Credentials ---');
   console.log('Admin: admin@mallcrm.com / Admin@123');
   console.log('Sales: sales@mallcrm.com / Sales@123');

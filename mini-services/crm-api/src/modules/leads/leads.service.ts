@@ -236,4 +236,55 @@ export class LeadsService {
     await this.prisma.leadUnitInterest.delete({ where: { id: interestId } });
     return { deleted: true, id: interestId };
   }
+
+  async convertToClient(
+    leadId: string,
+    dto: { clientType: string; nationalId?: string; commercialRegister?: string; address?: string },
+  ) {
+    const lead = await this.prisma.lead.findUnique({ where: { id: leadId } });
+    if (!lead) {
+      throw new NotFoundException(`Lead with ID "${leadId}" not found`);
+    }
+
+    // Check if client already exists for this lead
+    const existingClient = await this.prisma.client.findUnique({
+      where: { leadId },
+    });
+
+    if (existingClient) {
+      throw new ConflictException(
+        `Lead "${lead.name}" has already been converted to a client (Client ID: ${existingClient.id})`,
+      );
+    }
+
+    // Create client from lead data
+    const client = await this.prisma.client.create({
+      data: {
+        leadId,
+        name: lead.name,
+        phone: lead.phone,
+        email: lead.email,
+        clientType: dto.clientType,
+        nationalId: dto.nationalId,
+        commercialRegister: dto.commercialRegister,
+        address: dto.address,
+      },
+      include: {
+        lead: {
+          select: { id: true, name: true, phone: true, email: true },
+        },
+        _count: {
+          select: { contracts: true },
+        },
+      },
+    });
+
+    // Update lead status to contracted
+    await this.prisma.lead.update({
+      where: { id: leadId },
+      data: { status: 'contracted' },
+    });
+
+    return client;
+  }
 }

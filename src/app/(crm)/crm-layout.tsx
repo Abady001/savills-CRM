@@ -22,6 +22,8 @@ import {
   X,
   Users,
   CalendarClock,
+  Briefcase,
+  FileText,
 } from 'lucide-react';
 
 const navItems = [
@@ -29,6 +31,8 @@ const navItems = [
   { href: '/units', label: 'Units', icon: MapPin },
   { href: '/leads', label: 'Leads', icon: Users },
   { href: '/reservations', label: 'Reservations', icon: CalendarClock },
+  { href: '/clients', label: 'Clients', icon: Briefcase },
+  { href: '/contracts', label: 'Contracts', icon: FileText },
 ];
 
 export function CrmLayout({ children }: { children: React.ReactNode }) {
@@ -173,7 +177,7 @@ export function CrmLayout({ children }: { children: React.ReactNode }) {
           </Button>
           <div className="flex-1" />
           <Badge variant="outline" className="text-xs">
-            Sprint 2
+            Sprint 3
           </Badge>
         </header>
 

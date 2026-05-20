@@ -15,6 +15,7 @@ import {
 import { LeadsService } from './leads.service';
 import { CreateLeadDto } from './dto/create-lead.dto';
 import { UpdateLeadDto } from './dto/update-lead.dto';
+import { ConvertLeadToClientDto } from './dto/convert-lead-to-client.dto';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/auth/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -108,5 +109,15 @@ export class LeadsController {
   ) {
     const result = await this.leadsService.removeInterest(id, interestId, req.user.id);
     return { data: result };
+  }
+
+  @Post(':id/convert-to-client')
+  @Roles('Admin', 'Sales', 'Sales Manager')
+  async convertToClient(
+    @Param('id') id: string,
+    @Body() dto: ConvertLeadToClientDto,
+  ) {
+    const client = await this.leadsService.convertToClient(id, dto);
+    return { data: client };
   }
 }

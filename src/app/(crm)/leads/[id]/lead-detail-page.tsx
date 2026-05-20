@@ -5,8 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth';
-import type { Lead, LeadUnitInterest, Unit, Mall } from '@/types';
-import { LEAD_STATUSES, LEAD_STATUS_COLORS, STATUS_COLORS } from '@/types';
+import type { Lead, LeadUnitInterest, Unit, Mall, Client } from '@/types';
+import { LEAD_STATUSES, LEAD_STATUS_COLORS, STATUS_COLORS, CLIENT_TYPES } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -22,6 +22,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   ArrowLeft, Users, Phone, Mail, MapPin, Plus,
   Trash2, Loader2, Search, X, Building2, Layers,
+  Briefcase, UserCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -58,6 +59,14 @@ export function LeadDetailPage() {
   // Delete interest state
   const [deleteInterestOpen, setDeleteInterestOpen] = useState(false);
   const [selectedInterest, setSelectedInterest] = useState<LeadUnitInterest | null>(null);
+
+  // Convert to Client state
+  const [convertOpen, setConvertOpen] = useState(false);
+  const [convertLoading, setConvertLoading] = useState(false);
+  const [convertClientType, setConvertClientType] = useState('individual');
+  const [convertNationalId, setConvertNationalId] = useState('');
+  const [convertCommercialRegister, setConvertCommercialRegister] = useState('');
+  const [convertAddress, setConvertAddress] = useState('');
 
   const fetchLead = useCallback(async () => {
     try {
@@ -152,6 +161,36 @@ export function LeadDetailPage() {
     }
   }
 
+  async function handleConvertToClient() {
+    setConvertLoading(true);
+    try {
+      const payload: Record<string, unknown> = { clientType: convertClientType };
+      if (convertNationalId) payload.nationalId = convertNationalId;
+      if (convertCommercialRegister) payload.commercialRegister = convertCommercialRegister;
+      if (convertAddress) payload.address = convertAddress;
+      const client = await apiFetch<Client>(`/leads/${leadId}/convert-to-client`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      toast.success('Lead converted to client successfully');
+      setConvertOpen(false);
+      fetchLead();
+      router.push(`/clients/${client.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to convert lead to client');
+    } finally {
+      setConvertLoading(false);
+    }
+  }
+
+  function openConvertDialog() {
+    setConvertClientType('individual');
+    setConvertNationalId('');
+    setConvertCommercialRegister('');
+    setConvertAddress('');
+    setConvertOpen(true);
+  }
+
   // Filter units for the dialog
   const existingInterestUnitIds = new Set((lead?.interests || []).map((i) => i.unitId));
   const filteredDialogUnits = units.filter((u) => {
@@ -207,6 +246,20 @@ export function LeadDetailPage() {
             )}
           </p>
         </div>
+        {canManage && lead.status !== 'contracted' && (
+          <Button size="sm" onClick={openConvertDialog}>
+            <UserCheck className="w-4 h-4 mr-1" />
+            Convert to Client
+          </Button>
+        )}
+        {lead.status === 'contracted' && (
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/clients">
+              <Briefcase className="w-4 h-4 mr-1" />
+              View Client
+            </Link>
+          </Button>
+        )}
       </div>
 
       <Tabs defaultValue="details" className="space-y-4">
@@ -463,6 +516,72 @@ export function LeadDetailPage() {
             >
               {formLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Remove
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Convert to Client Dialog */}
+      <Dialog open={convertOpen} onOpenChange={setConvertOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Convert Lead to Client</DialogTitle>
+            <DialogDescription>
+              Create a client record for <strong>{lead.name}</strong>.
+              This will change the lead status to "Contracted".
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Client Type *</Label>
+              <Select value={convertClientType} onValueChange={setConvertClientType}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CLIENT_TYPES.map((type) => (
+                    <SelectItem key={type} value={type}>
+                      {type === 'individual' ? 'Individual' : 'Company'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {convertClientType === 'individual' && (
+              <div className="space-y-2">
+                <Label>National ID</Label>
+                <Input
+                  value={convertNationalId}
+                  onChange={(e) => setConvertNationalId(e.target.value)}
+                  placeholder="National ID number"
+                />
+              </div>
+            )}
+            {convertClientType === 'company' && (
+              <div className="space-y-2">
+                <Label>Commercial Register</Label>
+                <Input
+                  value={convertCommercialRegister}
+                  onChange={(e) => setConvertCommercialRegister(e.target.value)}
+                  placeholder="Commercial registration number"
+                />
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label>Address</Label>
+              <Input
+                value={convertAddress}
+                onChange={(e) => setConvertAddress(e.target.value)}
+                placeholder="Address (optional)"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConvertOpen(false)}>Cancel</Button>
+            <Button onClick={handleConvertToClient} disabled={convertLoading}>
+              {convertLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              <UserCheck className="w-4 h-4 mr-1" />
+              Convert to Client
             </Button>
           </DialogFooter>
         </DialogContent>

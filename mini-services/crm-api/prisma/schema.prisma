@@ -86,6 +86,7 @@ model Unit {
   floor             Floor?             @relation(fields: [floorId], references: [id], onDelete: SetNull)
   leadInterests     LeadUnitInterest[]
   reservationUnits  ReservationUnit[]
+  contractUnits     ContractUnit[]
 
   @@unique([mallId, unitCode])
 }
@@ -106,6 +107,7 @@ model Lead {
   assignedToUser    User?             @relation(fields: [assignedTo], references: [id])
   interests         LeadUnitInterest[]
   reservations      Reservation[]
+  client            Client?
 
   @@index([status])
   @@index([assignedTo])
@@ -141,6 +143,7 @@ model Reservation {
   lead     Lead?            @relation(fields: [leadId], references: [id])
   units    ReservationUnit[]
   creator  User             @relation(fields: [createdBy], references: [id])
+  contracts Contract[]
 
   @@index([status])
   @@index([leadId])
@@ -158,4 +161,74 @@ model ReservationUnit {
   unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
 
   @@unique([reservationId, unitId])
+}
+
+// Sprint 3 — Clients
+model Client {
+  id                 String   @id @default(cuid())
+  leadId             String?
+  name               String
+  phone              String
+  email              String?
+  clientType         String   @default("individual") // individual, company
+  nationalId         String?
+  commercialRegister String?
+  address            String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  lead      Lead?      @relation(fields: [leadId], references: [id])
+  contracts Contract[]
+
+  @@unique([leadId])
+}
+
+// Sprint 3 — Contracts
+model Contract {
+  id               String   @id @default(cuid())
+  clientId         String
+  reservationId    String?
+  contractNumber   String   @unique
+  startDate        DateTime
+  endDate          DateTime
+  durationMonths   Int
+  status           String   @default("draft") // draft, cancelled
+  totalRent        Float    @default(0)
+  totalServices    Float    @default(0)
+  totalMarketing   Float    @default(0)
+  totalInsurance   Float    @default(0)
+  grandTotal       Float    @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  client      Client          @relation(fields: [clientId], references: [id])
+  reservation Reservation?    @relation(fields: [reservationId], references: [id])
+  units       ContractUnit[]
+
+  @@index([status])
+  @@index([clientId])
+}
+
+// Sprint 3 — Contract Units (pricing snapshots)
+model ContractUnit {
+  id                         String   @id @default(cuid())
+  contractId                 String
+  unitId                     String
+  internalAreaSnapshot       Float    @default(0)
+  externalAreaSnapshot       Float    @default(0)
+  rentPriceInternalSnapshot  Float    @default(0)
+  rentPriceExternalSnapshot  Float    @default(0)
+  servicePriceInternalSnapshot Float  @default(0)
+  servicePriceExternalSnapshot Float  @default(0)
+  marketingPercentageSnapshot Float  @default(0)
+  insuranceTypeSnapshot      String   @default("fixed_amount")
+  insuranceValueSnapshot     Float    @default(0)
+  unitTotal                  Float    @default(0)
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  unit     Unit     @relation(fields: [unitId], references: [id])
+
+  @@unique([contractId, unitId])
 }

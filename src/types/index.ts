@@ -148,3 +148,111 @@ export interface ReservationUnit {
   updatedAt: string;
   unit?: Unit;
 }
+
+// Sprint 3 — Clients
+export type ClientType = 'individual' | 'company';
+export const CLIENT_TYPES: ClientType[] = ['individual', 'company'];
+
+export const CLIENT_TYPE_COLORS: Record<string, string> = {
+  individual: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400',
+  company: 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400',
+};
+
+export interface Client {
+  id: string;
+  leadId: string | null;
+  name: string;
+  phone: string;
+  email: string | null;
+  clientType: ClientType;
+  nationalId: string | null;
+  commercialRegister: string | null;
+  address: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lead?: { id: string; name: string; phone: string; email: string } | null;
+  _count?: { contracts: number };
+}
+
+// Sprint 3 — Contracts
+export type ContractStatus = 'draft' | 'cancelled';
+export const CONTRACT_STATUSES: ContractStatus[] = ['draft', 'cancelled'];
+
+export const CONTRACT_STATUS_COLORS: Record<string, string> = {
+  draft: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+  cancelled: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+};
+
+export interface ContractUnit {
+  id: string;
+  contractId: string;
+  unitId: string;
+  internalAreaSnapshot: number;
+  externalAreaSnapshot: number;
+  rentPriceInternalSnapshot: number;
+  rentPriceExternalSnapshot: number;
+  servicePriceInternalSnapshot: number;
+  servicePriceExternalSnapshot: number;
+  marketingPercentageSnapshot: number;
+  insuranceTypeSnapshot: string;
+  insuranceValueSnapshot: number;
+  unitTotal: number;
+  createdAt: string;
+  updatedAt: string;
+  unit?: Unit;
+}
+
+export interface Contract {
+  id: string;
+  clientId: string;
+  reservationId: string | null;
+  contractNumber: string;
+  startDate: string;
+  endDate: string;
+  durationMonths: number;
+  status: ContractStatus;
+  totalRent: number;
+  totalServices: number;
+  totalMarketing: number;
+  totalInsurance: number;
+  grandTotal: number;
+  createdAt: string;
+  updatedAt: string;
+  client?: { id: string; name: string; phone: string; clientType: string } | null;
+  reservation?: { id: string; reservationNumber: string; lead?: { id: string; name: string } } | null;
+  units?: ContractUnit[];
+  _count?: { units: number };
+}
+
+export interface PricingLine {
+  unitId: string;
+  unitCode: string;
+  unitName: string;
+  internalArea: number;
+  externalArea: number;
+  rentPriceInternal: number;
+  rentPriceExternal: number;
+  servicePriceInternal: number;
+  servicePriceExternal: number;
+  marketingPercentage: number;
+  insuranceType: string;
+  insuranceValue: number;
+  internalRent: number;
+  externalRent: number;
+  totalRent: number;
+  internalServices: number;
+  externalServices: number;
+  totalServices: number;
+  marketingFee: number;
+  insurance: number;
+  unitTotal: number;
+}
+
+export interface PricingResult {
+  units: PricingLine[];
+  totalRent: number;
+  totalServices: number;
+  totalMarketing: number;
+  totalInsurance: number;
+  grandTotal: number;
+}
