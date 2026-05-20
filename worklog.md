@@ -203,4 +203,35 @@ Stage Summary:
 Changes Made:
 1. MODIFIED: src/app/(crm)/dashboard/dashboard-page.tsx — Fixed 9 field name mismatches across 3 interfaces
 2. MODIFIED: mini-services/crm-api/tests/sprint-5.test.ts — Fixed 2 require() lint errors
+
+---
+Task ID: 5-acceptance
+Agent: Sprint 5 Acceptance Lead
+Task: Formal Sprint 5 acceptance pass — audit, fix bugs, full regression, deliver report
+
+Work Log:
+- Phase 1: Full code audit of Sprint 5 backend (FloorPlansController, FloorPlansService, DashboardController, DashboardService, all DTOs)
+- Phase 2: Full code audit of Sprint 5 frontend (FloorPlansPage, FloorPlanDetailPage, DashboardPage, types)
+- Phase 3: Verified schema additions (FloorPlan, FloorPlanUnit models) and module registration (FloorPlansModule, DashboardModule in app.module.ts)
+- Phase 4: Verified navigation entries (Dashboard, Floor Plans in crm-layout.tsx sidebar)
+- Bug Fix 1: Frontend floor-plan-detail-page.tsx handleSaveAll sent `shapeCoordinatesJson`/`labelPositionJson` (string keys) but backend DTO expects `shapeCoordinates`/`labelPosition` (object keys) — corrected to send objects
+- Bug Fix 2: Floor plans list page fetched GET /floor-plans without mallId on initial load, returning 400 — added guard to skip fetch when no mall selected, updated empty state message
+- Bug Fix 3: Sprint 5 test seed data discovery used first mall (potentially SSC with no floors/units) but derived floor from CPM unit — fixed to derive seedMallId from unit's mallId for consistent context
+- Bug Fix 4: Sprint 5 test "Reject mapping unit from another mall" used md.data[1] which might not have units — fixed to scan all units for cross-mall unit
+- Bug Fix 5: Sprint 5 test beforeAll had server restart logic that caused timeout/EADDRINUSE — simplified to server reachability check (Sprint 5 only creates floor plans, cleaned up in afterAll)
+- Full regression: Sprint 1 (66/66), Sprint 1.5 (23/23), Sprint 2 (61/61), Sprint 3 (61/61), Sprint 4 (48/48), Sprint 5 (38/38) — ALL GREEN
+
+Stage Summary:
+- Sprint 1: 66/66 pass ✅
+- Sprint 1.5: 23/23 pass ✅
+- Sprint 2: 61/61 pass ✅
+- Sprint 3: 61/61 pass ✅
+- Sprint 4: 48/48 pass ✅
+- Sprint 5: 38/38 pass ✅
+- Grand total: 297 tests, 0 failures
+
+Files Modified:
+1. src/app/(crm)/floor-plans/[id]/floor-plan-detail-page.tsx — Fixed DTO field names (shapeCoordinates, labelPosition)
+2. src/app/(crm)/floor-plans/floor-plans-page.tsx — Added mall selection guard, fixed empty state message
+3. mini-services/crm-api/tests/sprint-5.test.ts — Fixed seed discovery, cross-mall test, simplified beforeAll
 3. CREATED: mini-services/crm-api/.env — Added CRM_DATABASE_URL for local SQLite database

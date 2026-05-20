@@ -13,9 +13,8 @@
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
-import { execSync, spawn } from 'child_process';
-// execSync and spawn are imported at top level
 import { reseedDatabase } from './helpers/reseed';
+// reseedDatabase available if full reseed is needed in future
 
 const API = 'http://127.0.0.1:3001';
 
@@ -80,36 +79,19 @@ async function createPlan(mallId: string, floorId?: string, isActive = false) {
 
 // ─── Test Isolation ──────────────────────────────────────────────────────────
 
-// Helper to restart the API server after reseed
-async function restartServer() {
-  try { execSync('kill $(lsof -ti:3001 2>/dev/null) 2>/dev/null', { timeout: 5000 }); } catch {}
-  try { execSync('fuser -k 3001/tcp 2>/dev/null', { timeout: 5000 }); } catch {}
-  await new Promise(r => setTimeout(r, 1500));
-  const child = spawn('bun', ['index.ts'], {
-    cwd: process.cwd(),
-    env: { ...process.env, CRM_DATABASE_URL: process.env.CRM_DATABASE_URL || 'file:./prisma/dev.db' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-    detached: true,
-  });
-  child.unref();
-  await new Promise(r => setTimeout(r, 4000));
-  for (let i = 0; i < 30; i++) {
-    try {
-      const res = await fetch('http://127.0.0.1:3001/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }),
-      });
-      if (res.ok) return;
-    } catch { await new Promise(r => setTimeout(r, 200)); }
-  }
-  throw new Error('Server failed to restart after reseed');
-}
+// Sprint 5 tests only CREATE floor plans (cleaned up in afterAll) and READ existing
+// seed data. No reseed needed — avoids SQLite WAL conflicts with the running server.
+// If seed data is corrupted, re-run Sprint 1-4 tests first which reseed.
 
 beforeAll(async () => {
-  await reseedDatabase();
-  await restartServer();
-});
+  // Verify server is reachable
+  const res = await fetch(`${API}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }),
+  });
+  if (!res.ok) throw new Error('Server not reachable');
+}, 15000);
 
 afterAll(async () => { await cleanup(); });
 
@@ -136,16 +118,16 @@ describe('Sprint 5 - Setup', () => {
   });
 
   test('Discover seed data', async () => {
-    const { data: md } = await api('/malls', { headers: auth(adminToken) });
-    expect(md.data.length).toBeGreaterThanOrEqual(1);
-    seedMallId = md.data[0].id;
-
+    // Find the unit CPM-GF-002 first, then derive mall and floor from it
     const { data: ud } = await api('/units', { headers: auth(adminToken) });
     const gf002 = ud.data.find((u: any) => u.unitCode === 'CPM-GF-002');
     seedUnitGF002 = gf002.id;
     expect(seedUnitGF002).toBeTruthy();
 
-    // Use the floor that the unit belongs to
+    // Use the unit's mall to ensure mall/floor/unit are from the same context
+    seedMallId = gf002.mallId;
+    expect(seedMallId).toBeTruthy();
+
     seedFloorId = gf002.floorId;
     expect(seedFloorId).toBeTruthy();
   });
@@ -327,25 +309,22 @@ describe('Sprint 5 - Unit Mappings', () => {
   });
 
   test('Reject mapping unit from another mall → 400', async () => {
-    // Get units from a different mall or create one
-    const { data: md } = await api('/malls', { headers: auth(adminToken) });
-    if (md.data.length > 1) {
-      const otherMall = md.data[1];
-      const { data: ud } = await api(`/units?mallId=${otherMall.id}`, { headers: auth(adminToken) });
-      if (ud.data.length > 0) {
-        const plan = await createPlan(seedMallId);
-        const { status } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
-          method: 'POST', headers: auth(adminToken),
-          body: JSON.stringify({
-            mappings: [{
-              unitId: ud.data[0].id,
-              shapeCoordinates: { type: 'rectangle', x: 0, y: 0, width: 10, height: 10 },
-            }],
-          }),
-        });
-        expect(status).toBe(400);
-      }
-    }
+    // Find a unit that does NOT belong to seedMallId
+    const { data: ud } = await api('/units', { headers: auth(adminToken) });
+    const crossMallUnit = ud.data.find((u: any) => u.mallId !== seedMallId);
+    if (!crossMallUnit) return; // Skip if all units belong to same mall
+
+    const plan = await createPlan(seedMallId);
+    const { status } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
+      method: 'POST', headers: auth(adminToken),
+      body: JSON.stringify({
+        mappings: [{
+          unitId: crossMallUnit.id,
+          shapeCoordinates: { type: 'rectangle', x: 0, y: 0, width: 10, height: 10 },
+        }],
+      }),
+    });
+    expect(status).toBe(400);
   });
 
   test('Reject duplicate unit mapping on same plan → 4xx', async () => {

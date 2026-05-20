@@ -93,12 +93,17 @@ export function FloorPlansPage() {
   // ─── Fetch Floor Plans ───────────────────────────────────────────────────
 
   const fetchPlans = useCallback(async () => {
+    if (!mallId || mallId === '__all__') {
+      setPlans([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       let url = '/floor-plans';
       const params: string[] = [];
       if (mallId) params.push(`mallId=${mallId}`);
-      if (floorId) params.push(`floorId=${floorId}`);
+      if (floorId && floorId !== '__all__') params.push(`floorId=${floorId}`);
       if (params.length > 0) url += `?${params.join('&')}`;
       const data = await apiFetch<FloorPlan[]>(url);
       setPlans(data);
@@ -262,9 +267,9 @@ export function FloorPlansPage() {
             <Map className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
             <h3 className="font-semibold text-lg mb-1">No floor plans found</h3>
             <p className="text-sm text-muted-foreground">
-              {mallId || floorId
-                ? 'Try adjusting your filters or create a new floor plan.'
-                : 'Get started by creating your first floor plan.'}
+              {!mallId || mallId === '__all__'
+                ? 'Select a mall from the filter above to view its floor plans.'
+                : 'Try adjusting your filters or create a new floor plan.'}
             </p>
           </CardContent>
         </Card>

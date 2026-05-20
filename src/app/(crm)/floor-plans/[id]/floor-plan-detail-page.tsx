@@ -193,17 +193,17 @@ export function FloorPlanDetailPage() {
     try {
       const mappings = newMappings.map((m) => ({
         unitId: m.unitId,
-        shapeCoordinatesJson: JSON.stringify({
+        shapeCoordinates: {
           type: 'rectangle',
           x: parseFloat(m.x),
           y: parseFloat(m.y),
           width: parseFloat(m.width),
           height: parseFloat(m.height),
-        }),
-        labelPositionJson: JSON.stringify({
+        },
+        labelPosition: {
           x: parseFloat(m.labelX),
           y: parseFloat(m.labelY),
-        }),
+        },
       }));
 
       await apiFetch(`/floor-plans/${id}/unit-mappings`, {
