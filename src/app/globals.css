@@ -6,7 +6,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-ibm-plex-sans);
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -37,86 +37,535 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
 }
+
+/* ── SAM Design Tokens ─────────────────────────────────────────────────────── */
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 0.625rem; /* 10px — DESIGN.md sm radius */
+
+  /* SAM Raw Tokens — exact DESIGN.md hex values */
+  --sam-ink-navy:       #22283A;
+  --sam-ink-navy-deep:  #1F2434;
+  --sam-paper:          #F7F6F2;
+  --sam-surface:        #F1F0EA;
+  --sam-surface-muted:  #EEEDE6;
+  --sam-text-strong:    #2C3140;
+  --sam-text-body:      #3A4052;
+  --sam-text-muted:     #6B7081;
+  --sam-border:         #D9D9D4;
+  --sam-divider:        #E6E5DF;
+  --sam-gold:           #F2C200;
+  --sam-advisory:       #2E4A7D;
+  --sam-sidebar-border: #2F3654;  /* subtle nav separator */
+
+  /* Elevation — flat by default. Only overlays and clickable lift */
+  --shadow-overlay: 0 12px 32px rgba(34,40,58,0.12);
+  --shadow-lift:    0 6px 18px  rgba(34,40,58,0.08);
+
+  /* ── Tailwind/shadcn semantic mapping ─────────────────────────────────── */
+
+  --background:            var(--sam-paper);
+  --foreground:            var(--sam-text-strong);
+
+  --card:                  var(--sam-surface);
+  --card-foreground:       var(--sam-text-strong);
+
+  --popover:               var(--sam-surface);
+  --popover-foreground:    var(--sam-text-strong);
+
+  --primary:               var(--sam-ink-navy);
+  --primary-foreground:    var(--sam-paper);
+
+  --secondary:             var(--sam-surface-muted);
+  --secondary-foreground:  var(--sam-text-strong);
+
+  --muted:                 var(--sam-surface-muted);
+  --muted-foreground:      var(--sam-text-muted);
+
+  --accent:                var(--sam-surface-muted);
+  --accent-foreground:     var(--sam-text-strong);
+
+  --destructive:           oklch(0.577 0.245 27.325);
+
+  --border:                var(--sam-border);
+  --input:                 var(--sam-border);
+  --ring:                  #F2C200; /* Gold focus ring */
+
+  /* ── Sidebar — deep navy architecture ─────────────────────────────────── */
+  --sidebar:                     var(--sam-ink-navy);
+  --sidebar-foreground:          var(--sam-paper);
+  --sidebar-primary:             var(--sam-gold);
+  --sidebar-primary-foreground:  var(--sam-ink-navy-deep);
+  --sidebar-accent:              var(--sam-ink-navy-deep);
+  --sidebar-accent-foreground:   var(--sam-paper);
+  --sidebar-border:              var(--sam-sidebar-border);
+  --sidebar-ring:                var(--sam-gold);
+
+  /* ── Chart colors ─────────────────────────────────────────────────────── */
   --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-2: oklch(0.6   0.118 184.704);
+  --chart-3: oklch(0.398 0.07  227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
+/* ── Base styles ───────────────────────────────────────────────────────────── */
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
+    font-size: 13px;
+    line-height: 1.55;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--sam-text-strong);
+  }
+
+  /* WCAG 2.1 AA focus rings — gold with offset */
+  :focus-visible {
+    outline: 2px solid var(--sam-gold);
+    outline-offset: 2px;
+  }
+
+  /* Tabular numerals for data density */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ── SAM Status Classes ─────────────────────────────────────────────────────── */
+
+/* Unit statuses */
+.sam-status-Available {
+  background-color: #EAF6F0;
+  border-color: #BFE3D0;
+  color: #145A3C;
+}
+.sam-status-Negotiation {
+  background-color: #FBF5E3;
+  border-color: #EAD8A1;
+  color: #6B5208;
+}
+.sam-status-Hold {
+  background-color: #FBF1E6;
+  border-color: #EBC9A5;
+  color: #6B3F12;
+}
+.sam-status-Contracted {
+  background-color: #EAF0FA;
+  border-color: #C6D6F2;
+  color: #1F3357;
+}
+.sam-status-Unrentable {
+  background-color: #F1F2F4;
+  border-color: #D5D8DE;
+  color: #3D4452;
+}
+
+/* Lead statuses */
+.sam-status-new {
+  background-color: #EAF0FA;
+  border-color: #C6D6F2;
+  color: #1F3357;
+}
+.sam-status-follow_up {
+  background-color: #FBF5E3;
+  border-color: #EAD8A1;
+  color: #6B5208;
+}
+.sam-status-quotation {
+  background-color: #F1EDFB;
+  border-color: #D7CDF3;
+  color: #3F2B7A;
+}
+.sam-status-preliminary_reservation {
+  background-color: #EAF6F0;
+  border-color: #BFE3D0;
+  color: #145A3C;
+}
+.sam-status-contracted {
+  background-color: #EAF0FA;
+  border-color: #C6D6F2;
+  color: #1F3357;
+}
+.sam-status-rejected {
+  background-color: #FEF1F1;
+  border-color: #FBC9C9;
+  color: #7A1F1F;
+}
+
+/* Reservation statuses */
+.sam-status-active {
+  background-color: #EAF6F0;
+  border-color: #BFE3D0;
+  color: #145A3C;
+}
+.sam-status-expired {
+  background-color: #F1F2F4;
+  border-color: #D5D8DE;
+  color: #3D4452;
+}
+.sam-status-cancelled {
+  background-color: #FEF1F1;
+  border-color: #FBC9C9;
+  color: #7A1F1F;
+}
+.sam-status-converted {
+  background-color: #EAF0FA;
+  border-color: #C6D6F2;
+  color: #1F3357;
+}
+
+/* Contract statuses */
+.sam-status-draft {
+  background-color: #FBF5E3;
+  border-color: #EAD8A1;
+  color: #6B5208;
+}
+.sam-status-pending_approval {
+  background-color: #F1EDFB;
+  border-color: #D7CDF3;
+  color: #3F2B7A;
+}
+.sam-status-approved {
+  background-color: #EAF6F0;
+  border-color: #BFE3D0;
+  color: #145A3C;
+}
+.sam-status-active-contract {
+  background-color: #EAF0FA;
+  border-color: #C6D6F2;
+  color: #1F3357;
+}
+.sam-status-cancelled-contract {
+  background-color: #FEF1F1;
+  border-color: #FBC9C9;
+  color: #7A1F1F;
+}
+
+/* Approval statuses */
+.sam-status-pending {
+  background-color: #F1EDFB;
+  border-color: #D7CDF3;
+  color: #3F2B7A;
+}
+.sam-status-approved-approval {
+  background-color: #EAF6F0;
+  border-color: #BFE3D0;
+  color: #145A3C;
+}
+.sam-status-rejected-approval {
+  background-color: #FEF1F1;
+  border-color: #FBC9C9;
+  color: #7A1F1F;
+}
+.sam-status-returned {
+  background-color: #FBF5E3;
+  border-color: #EAD8A1;
+  color: #6B5208;
+}
+
+/* Approval stage badges */
+.sam-stage-sales_manager {
+  background-color: #F1EDFB;
+  border-color: #D7CDF3;
+  color: #3F2B7A;
+}
+.sam-stage-finance {
+  background-color: #FBF1E6;
+  border-color: #EBC9A5;
+  color: #6B3F12;
+}
+.sam-stage-management_admin {
+  background-color: #EAF0FA;
+  border-color: #C6D6F2;
+  color: #1F3357;
+}
+
+/* Payment due statuses */
+.sam-status-payment-pending {
+  background-color: #FBF5E3;
+  border-color: #EAD8A1;
+  color: #6B5208;
+}
+.sam-status-payment-partially_paid {
+  background-color: #EAF0FA;
+  border-color: #C6D6F2;
+  color: #1F3357;
+}
+.sam-status-payment-paid {
+  background-color: #EAF6F0;
+  border-color: #BFE3D0;
+  color: #145A3C;
+}
+
+/* Client type badges */
+.sam-type-individual {
+  background-color: #EAF0FA;
+  border-color: #C6D6F2;
+  color: #1F3357;
+}
+.sam-type-company {
+  background-color: #F1EDFB;
+  border-color: #D7CDF3;
+  color: #3F2B7A;
+}
+
+/* ── SAM Dot colors (for status dots inside badges) ────────────────────────── */
+
+.sam-dot-Available        { background-color: #1F8A5B; }
+.sam-dot-Negotiation      { background-color: #B8860B; }
+.sam-dot-Hold             { background-color: #C27C2C; }
+.sam-dot-Contracted       { background-color: #2E4A7D; }
+.sam-dot-Unrentable       { background-color: #6B7280; }
+.sam-dot-new              { background-color: #2E4A7D; }
+.sam-dot-follow_up        { background-color: #B8860B; }
+.sam-dot-quotation        { background-color: #6B4FB3; }
+.sam-dot-preliminary_reservation { background-color: #1F8A5B; }
+.sam-dot-contracted       { background-color: #2E4A7D; }
+.sam-dot-rejected         { background-color: #991B1B; }
+.sam-dot-active           { background-color: #1F8A5B; }
+.sam-dot-expired          { background-color: #6B7280; }
+.sam-dot-cancelled        { background-color: #991B1B; }
+.sam-dot-converted        { background-color: #2E4A7D; }
+.sam-dot-draft            { background-color: #B8860B; }
+.sam-dot-pending_approval { background-color: #6B4FB3; }
+.sam-dot-approved         { background-color: #1F8A5B; }
+.sam-dot-pending          { background-color: #6B4FB3; }
+
+/* ── SAM semantic state: error ──────────────────────────────────────────────── */
+
+.sam-state-error {
+  background-color: #FEF1F1;
+  border-color: #FBC9C9;
+  color: #7A1F1F;
+}
+
+/* ── SAM touch-safe action buttons ─────────────────────────────────────────── */
+
+/* Applied to all table row action buttons via .sam-table — no per-button markup needed */
+.sam-table button {
+  touch-action: manipulation;
+}
+
+/* Standalone action groups outside tables (e.g. card-row actions) */
+.sam-btn-action {
+  touch-action: manipulation;
+}
+
+/* ── SAM Table enhancements ─────────────────────────────────────────────────── */
+
+.sam-table thead tr {
+  background-color: var(--sam-surface-muted);
+}
+
+.sam-table thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sam-text-muted);
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.sam-table tbody tr {
+  border-color: var(--sam-divider);
+  transition: background-color 120ms ease;
+}
+
+.sam-table tbody tr:hover {
+  background-color: var(--sam-surface-muted);
+}
+
+/* ── SAM Panel ──────────────────────────────────────────────────────────────── */
+
+.sam-panel {
+  background-color: var(--sam-surface);
+  border: 1px solid var(--sam-border);
+  border-radius: 12px;
+}
+
+/* ── SAM Approval action buttons ──────────────────────────────────────────── */
+
+.sam-action-approve {
+  background-color: #EAF6F0 !important;
+  border-color: #BFE3D0 !important;
+  color: #145A3C !important;
+}
+
+.sam-action-approve:not(:disabled):hover {
+  background-color: #D5EFDF !important;
+}
+
+/* ── SAM Sidebar role badges ────────────────────────────────────────────────── */
+/* Applied on a dark navy background — tinted soft fills with bright text */
+
+.sam-role-admin          { background-color: rgba(242, 194,   0, 0.15); color: #F2C200; }
+.sam-role-sales-manager  { background-color: rgba( 46,  74, 125, 0.25); color: #8EB4F2; }
+.sam-role-sales          { background-color: rgba( 31, 138,  91, 0.15); color: #6FD4A8; }
+.sam-role-finance        { background-color: rgba(194, 124,  44, 0.18); color: #F2B96A; }
+.sam-role-viewer         { background-color: rgba(107, 112, 129, 0.15); color: #9BA3B8; }
+
+/* ── SAM Sidebar nav item — keyboard + mouse hover parity ─────────────────── */
+
+.sam-nav-item {
+  color: rgba(247, 246, 242, 0.55);
+  border-radius: 8px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.sam-nav-item:not([aria-current="page"]):hover,
+.sam-nav-item:not([aria-current="page"]):focus-visible {
+  color: #F7F6F2;
+  background-color: rgba(247, 246, 242, 0.06);
+}
+
+/* Active page state — driven by aria-current so ARIA and styling stay in sync */
+.sam-nav-item[aria-current="page"] {
+  color: #F7F6F2;
+  background-color: rgba(247, 246, 242, 0.1);
+}
+
+/* Logout button — keyboard + mouse parity */
+.sam-logout-btn {
+  color: rgba(247, 246, 242, 0.4);
+  transition: color 120ms ease;
+}
+
+.sam-logout-btn:hover,
+.sam-logout-btn:focus-visible {
+  color: rgba(247, 246, 242, 0.75);
+}
+
+/* ── Executive Login Background Animations ─────────────────────────────────── */
+
+@keyframes sam-login-grid-pan {
+  0%, 100% { background-position: 0 0, 0 0, 0 0, 0 0; }
+  100% { background-position: 24px 24px, 24px 24px, 48px 48px, 48px 48px; }
+}
+
+@keyframes sam-login-drift-1 {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(55px, -35px); }
+  66% { transform: translate(-25px, 25px); }
+}
+
+@keyframes sam-login-drift-2 {
+  0%, 100% { transform: translate(0, 0); }
+  40% { transform: translate(-45px, 30px); }
+  70% { transform: translate(35px, -20px); }
+}
+
+@keyframes sam-login-drift-3 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(40px, 30px); }
+}
+
+@keyframes sam-login-signet-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.75; transform: scale(1.35); }
+}
+
+@keyframes sam-login-signet-line {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.55; }
+}
+
+@keyframes sam-login-scan-line {
+  0% { top: -1px; opacity: 0; }
+  5% { opacity: 0.10; }
+  95% { opacity: 0.10; }
+  100% { top: 100vh; opacity: 0; }
+}
+
+@keyframes sam-login-corner-crosshair {
+  0%, 100% { opacity: 0.12; }
+  50% { opacity: 0.06; }
+}
+
+.sam-login-grid-pan {
+  animation: sam-login-grid-pan 36s linear infinite;
+}
+
+.sam-login-drift-1 {
+  animation: sam-login-drift-1 18s ease-in-out infinite;
+}
+
+.sam-login-drift-2 {
+  animation: sam-login-drift-2 22s ease-in-out infinite;
+}
+
+.sam-login-drift-3 {
+  animation: sam-login-drift-3 14s ease-in-out infinite;
+}
+
+.sam-login-signet-pulse {
+  animation: sam-login-signet-pulse 4s ease-in-out infinite;
+}
+
+.sam-login-signet-line {
+  animation: sam-login-signet-line 6s ease-in-out infinite;
+}
+
+.sam-login-scan-line {
+  animation: sam-login-scan-line 16s ease-in-out infinite;
+}
+
+.sam-login-corner-crosshair {
+  animation: sam-login-corner-crosshair 10s ease-in-out infinite;
+}
+
+/* Reduced motion — disable all login background animations */
+@media (prefers-reduced-motion: reduce) {
+  .sam-login-grid-pan,
+  .sam-login-drift-1,
+  .sam-login-drift-2,
+  .sam-login-drift-3,
+  .sam-login-signet-pulse,
+  .sam-login-signet-line,
+  .sam-login-scan-line,
+  .sam-login-corner-crosshair {
+    animation: none !important;
+  }
+
+  /* Keep static elements visible at their default opacity */
+  .sam-login-signet-pulse {
+    opacity: 0.55 !important;
+    transform: scale(1) !important;
+  }
+
+  .sam-login-signet-line {
+    opacity: 0.4 !important;
+  }
+
+  .sam-login-scan-line {
+    display: none !important;
+  }
+
+  .sam-login-grid-pan {
+    background-position: 0 0, 0 0, 0 0, 0 0 !important;
   }
 }
