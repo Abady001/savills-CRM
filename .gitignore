@@ -57,3 +57,9 @@ server.log
 image/
 sprint-*.png
 *.db-journal
+# Local AI/dev artifacts
+.impeccable/
+.playwright-mcp/
+image/
+sprint-*.png
+*.db-journal
