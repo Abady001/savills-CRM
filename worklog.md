@@ -5,7 +5,7 @@ Task: Focused Sprint 3 correction and verification pass — fix regression, corr
 
 Work Log:
 - Added POST /auth/reseed endpoint (Admin only) to auth.controller.ts and auth.service.ts
-- Added Viewer user (viewer@mallcrm.com / Viewer@123) to seed data
+- Added Viewer user (viewer@propertycrm.com / Viewer@123) to seed data
 - Fixed seed.ts to avoid duplicate variable declaration (salesMgrPassword)
 - Updated all 4 test suites (Sprint 1, 1.5, 2, 3) with top-level beforeAll that calls POST /auth/reseed for test isolation
 - Updated Sprint 2 and Sprint 3 test suites to expect viewer login status 200 (viewer is now always seeded)
@@ -36,7 +36,7 @@ Business Rule Verifications:
 - clientType is a required field in convert-to-client DTO; no silent defaults
 
 Endpoint Counts (corrected):
-- Sprint 1: 16 endpoints (auth login+me, malls CRUD 5, floors CRUD 4, units CRUD 5)
+- Sprint 1: 16 endpoints (auth login+me, properties CRUD 5, floors CRUD 4, units CRUD 5)
 - Sprint 2: 12 endpoints (leads CRUD 7, reservations CRUD 5)
 - Sprint 3: 13 new endpoints (clients CRUD 5, lead convert 1, contracts CRUD+calculate 6, reservation convert 1)
 - Test infrastructure: 1 endpoint (auth reseed)
@@ -215,9 +215,9 @@ Work Log:
 - Phase 3: Verified schema additions (FloorPlan, FloorPlanUnit models) and module registration (FloorPlansModule, DashboardModule in app.module.ts)
 - Phase 4: Verified navigation entries (Dashboard, Floor Plans in crm-layout.tsx sidebar)
 - Bug Fix 1: Frontend floor-plan-detail-page.tsx handleSaveAll sent `shapeCoordinatesJson`/`labelPositionJson` (string keys) but backend DTO expects `shapeCoordinates`/`labelPosition` (object keys) — corrected to send objects
-- Bug Fix 2: Floor plans list page fetched GET /floor-plans without mallId on initial load, returning 400 — added guard to skip fetch when no mall selected, updated empty state message
-- Bug Fix 3: Sprint 5 test seed data discovery used first mall (potentially SSC with no floors/units) but derived floor from CPM unit — fixed to derive seedMallId from unit's mallId for consistent context
-- Bug Fix 4: Sprint 5 test "Reject mapping unit from another mall" used md.data[1] which might not have units — fixed to scan all units for cross-mall unit
+- Bug Fix 2: Floor plans list page fetched GET /floor-plans without propertyId on initial load, returning 400 — added guard to skip fetch when no property selected, updated empty state message
+- Bug Fix 3: Sprint 5 test seed data discovery used first property (potentially SSC with no floors/units) but derived floor from CPM unit — fixed to derive seedPropertyId from unit's propertyId for consistent context
+- Bug Fix 4: Sprint 5 test "Reject mapping unit from another property" used md.data[1] which might not have units — fixed to scan all units for cross-property unit
 - Bug Fix 5: Sprint 5 test beforeAll had server restart logic that caused timeout/EADDRINUSE — simplified to server reachability check (Sprint 5 only creates floor plans, cleaned up in afterAll)
 - Full regression: Sprint 1 (66/66), Sprint 1.5 (23/23), Sprint 2 (61/61), Sprint 3 (61/61), Sprint 4 (48/48), Sprint 5 (38/38) — ALL GREEN
 
@@ -232,8 +232,8 @@ Stage Summary:
 
 Files Modified:
 1. src/app/(crm)/floor-plans/[id]/floor-plan-detail-page.tsx — Fixed DTO field names (shapeCoordinates, labelPosition)
-2. src/app/(crm)/floor-plans/floor-plans-page.tsx — Added mall selection guard, fixed empty state message
-3. mini-services/crm-api/tests/sprint-5.test.ts — Fixed seed discovery, cross-mall test, simplified beforeAll
+2. src/app/(crm)/floor-plans/floor-plans-page.tsx — Added property selection guard, fixed empty state message
+3. mini-services/crm-api/tests/sprint-5.test.ts — Fixed seed discovery, cross-property test, simplified beforeAll
 3. CREATED: mini-services/crm-api/.env — Added CRM_DATABASE_URL for local SQLite database
 
 ---
@@ -244,12 +244,12 @@ Task: Implement plan-based unit selection in Reservation and Contract create flo
 Work Log:
 - Phase 1 (Audit): Read all existing code — reservations-page.tsx, contracts-page.tsx, floor-plan-detail-page.tsx, floor-plans-page.tsx, types/index.ts, api-client.ts, floor-plans.controller.ts
 - Phase 2 (Reusable Component): Created `/src/components/floor-plan-unit-selector.tsx` — shared component with:
-  - Mall → Floor (optional) → Active Floor Plan cascading selectors
+  - Property → Floor (optional) → Active Floor Plan cascading selectors
   - Floor plan viewer with mapped unit overlays (reuses shape coordinates parsing from detail page)
   - Click-to-toggle unit selection with visual feedback (green highlight, checkmark, ring)
   - Selected units summary list with status badges
   - Confirm button to apply selection
-  - Props: selectedUnitIds, onSelectionChange, initialMallId
+  - Props: selectedUnitIds, onSelectionChange, initialPropertyId
 - Phase 3 (Reservation Integration): Updated `reservations-page.tsx`:
   - Added "Search / List" and "Floor Plan" toggle tabs in the Units section of Create/Edit dialog
   - Floor Plan tab renders FloorPlanUnitSelector

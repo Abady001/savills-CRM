@@ -1,6 +1,6 @@
 import { IsString, IsNotEmpty, IsOptional, IsBoolean } from 'class-validator';
 
-export class CreateMallDto {
+export class CreatePropertyDto {
   @IsString()
   @IsNotEmpty()
   name!: string;

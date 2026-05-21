@@ -12,18 +12,18 @@ import { UpdateFloorDto } from './dto/update-floor.dto';
 export class FloorsService {
   constructor(private prisma: PrismaService) {}
 
-  async findByMall(mallId: string) {
-    const mall = await this.prisma.mall.findUnique({
-      where: { id: mallId },
+  async findByProperty(propertyId: string) {
+    const property = await this.prisma.property.findUnique({
+      where: { id: propertyId },
       select: { hasFloors: true, name: true },
     });
 
-    if (!mall) {
-      throw new NotFoundException(`Mall with ID "${mallId}" not found`);
+    if (!property) {
+      throw new NotFoundException(`Property with ID "${propertyId}" not found`);
     }
 
     return this.prisma.floor.findMany({
-      where: { mallId },
+      where: { propertyId },
       include: {
         _count: { select: { units: true } },
       },
@@ -35,7 +35,7 @@ export class FloorsService {
     const floor = await this.prisma.floor.findUnique({
       where: { id },
       include: {
-        mall: true,
+        property: true,
         units: {
           orderBy: { unitCode: 'asc' },
         },
@@ -50,24 +50,24 @@ export class FloorsService {
   }
 
   async create(dto: CreateFloorDto) {
-    const mall = await this.prisma.mall.findUnique({
-      where: { id: dto.mallId },
+    const property = await this.prisma.property.findUnique({
+      where: { id: dto.propertyId },
     });
 
-    if (!mall) {
-      throw new NotFoundException(`Mall with ID "${dto.mallId}" not found`);
+    if (!property) {
+      throw new NotFoundException(`Property with ID "${dto.propertyId}" not found`);
     }
 
-    if (!mall.hasFloors) {
+    if (!property.hasFloors) {
       throw new BadRequestException(
-        `Mall "${mall.name}" does not support floors (hasFloors is false)`,
+        `Property "${property.name}" does not support floors (hasFloors is false)`,
       );
     }
 
     const existing = await this.prisma.floor.findUnique({
       where: {
-        mallId_floorNumber: {
-          mallId: dto.mallId,
+        propertyId_floorNumber: {
+          propertyId: dto.propertyId,
           floorNumber: dto.floorNumber,
         },
       },
@@ -75,13 +75,13 @@ export class FloorsService {
 
     if (existing) {
       throw new ConflictException(
-        `Floor ${dto.floorNumber} already exists in this mall`,
+        `Floor ${dto.floorNumber} already exists in this property`,
       );
     }
 
     return this.prisma.floor.create({
       data: {
-        mallId: dto.mallId,
+        propertyId: dto.propertyId,
         name: dto.name,
         floorNumber: dto.floorNumber,
       },
@@ -94,7 +94,7 @@ export class FloorsService {
     if (dto.floorNumber !== undefined) {
       const existing = await this.prisma.floor.findFirst({
         where: {
-          mallId: floor.mallId,
+          propertyId: floor.propertyId,
           floorNumber: dto.floorNumber,
           NOT: { id },
         },
@@ -102,7 +102,7 @@ export class FloorsService {
 
       if (existing) {
         throw new ConflictException(
-          `Floor ${dto.floorNumber} already exists in this mall`,
+          `Floor ${dto.floorNumber} already exists in this property`,
         );
       }
     }
@@ -132,5 +132,34 @@ export class FloorsService {
     await this.prisma.floor.delete({ where: { id } });
 
     return { deleted: true, id };
+  }
+
+  async exportCsv(): Promise<string> {
+    const floors = await this.prisma.floor.findMany({
+      include: { property: { select: { code: true, name: true } } },
+      orderBy: [{ property: { name: 'asc' } }, { floorNumber: 'asc' }],
+    });
+
+    const header = 'id,property_code,property_name,name,floorNumber,createdAt,updatedAt';
+    const rows = floors.map((f) =>
+      [
+        f.id,
+        this.escapeCsv(f.property.code),
+        this.escapeCsv(f.property.name),
+        this.escapeCsv(f.name),
+        f.floorNumber,
+        f.createdAt.toISOString(),
+        f.updatedAt.toISOString(),
+      ].join(','),
+    );
+
+    return [header, ...rows].join('\n');
+  }
+
+  private escapeCsv(value: string): string {
+    if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+      return `"${value.replace(/"/g, '""')}"`;
+    }
+    return value;
   }
 }

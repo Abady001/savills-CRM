@@ -14,8 +14,8 @@ import { UpdateUnitMappingDto } from './dto/update-unit-mapping.dto';
 export class FloorPlansService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(mallId: string, floorId?: string) {
-    const where: any = { mallId };
+  async findAll(propertyId: string, floorId?: string) {
+    const where: any = { propertyId };
 
     if (floorId) {
       where.floorId = floorId;
@@ -24,7 +24,7 @@ export class FloorPlansService {
     return this.prisma.floorPlan.findMany({
       where,
       include: {
-        mall: {
+        property: {
           select: { id: true, name: true, code: true },
         },
         floor: {
@@ -52,7 +52,7 @@ export class FloorPlansService {
     const plan = await this.prisma.floorPlan.findUnique({
       where: { id },
       include: {
-        mall: {
+        property: {
           select: { id: true, name: true, code: true },
         },
         floor: {
@@ -67,7 +67,7 @@ export class FloorPlansService {
                 unitName: true,
                 unitNumber: true,
                 status: true,
-                mall: {
+                property: {
                   select: { id: true, name: true, code: true },
                 },
                 floor: {
@@ -88,16 +88,16 @@ export class FloorPlansService {
   }
 
   async create(dto: CreateFloorPlanDto) {
-    // Validate mall exists
-    const mall = await this.prisma.mall.findUnique({
-      where: { id: dto.mallId },
+    // Validate property exists
+    const property = await this.prisma.property.findUnique({
+      where: { id: dto.propertyId },
     });
 
-    if (!mall) {
-      throw new NotFoundException(`Mall with ID "${dto.mallId}" not found`);
+    if (!property) {
+      throw new NotFoundException(`Property with ID "${dto.propertyId}" not found`);
     }
 
-    // Validate floor belongs to mall if floorId is provided
+    // Validate floor belongs to property if floorId is provided
     if (dto.floorId) {
       const floor = await this.prisma.floor.findUnique({
         where: { id: dto.floorId },
@@ -107,9 +107,9 @@ export class FloorPlansService {
         throw new NotFoundException(`Floor with ID "${dto.floorId}" not found`);
       }
 
-      if (floor.mallId !== dto.mallId) {
+      if (floor.propertyId !== dto.propertyId) {
         throw new BadRequestException(
-          `Floor does not belong to the specified mall`,
+          `Floor does not belong to the specified property`,
         );
       }
     }
@@ -117,7 +117,7 @@ export class FloorPlansService {
     // Auto-calculate version
     const maxVersion = await this.prisma.floorPlan.findFirst({
       where: {
-        mallId: dto.mallId,
+        propertyId: dto.propertyId,
         floorId: dto.floorId ?? null,
       },
       orderBy: { version: 'desc' },
@@ -129,14 +129,14 @@ export class FloorPlansService {
     // Create the floor plan
     const plan = await this.prisma.floorPlan.create({
       data: {
-        mallId: dto.mallId,
+        propertyId: dto.propertyId,
         floorId: dto.floorId ?? null,
         fileUrl: dto.fileUrl,
         version: nextVersion,
         isActive: dto.isActive ?? false,
       },
       include: {
-        mall: {
+        property: {
           select: { id: true, name: true, code: true },
         },
         floor: {
@@ -149,7 +149,7 @@ export class FloorPlansService {
     if (dto.isActive) {
       await this.prisma.floorPlan.updateMany({
         where: {
-          mallId: plan.mallId,
+          propertyId: plan.propertyId,
           floorId: plan.floorId ?? null,
           isActive: true,
           id: { not: plan.id },
@@ -175,7 +175,7 @@ export class FloorPlansService {
         // Deactivate all other active plans in same context
         await this.prisma.floorPlan.updateMany({
           where: {
-            mallId: plan.mallId,
+            propertyId: plan.propertyId,
             floorId: plan.floorId ?? null,
             isActive: true,
             id: { not: plan.id },
@@ -188,7 +188,7 @@ export class FloorPlansService {
         where: { id },
         data: { isActive: dto.isActive },
         include: {
-          mall: {
+          property: {
             select: { id: true, name: true, code: true },
           },
           floor: {
@@ -239,10 +239,10 @@ export class FloorPlansService {
         );
       }
 
-      // Check unit belongs to same mall
-      if (unit.mallId !== plan.mallId) {
+      // Check unit belongs to same property
+      if (unit.propertyId !== plan.propertyId) {
         throw new BadRequestException(
-          `Unit "${unit.unitCode}" does not belong to the same mall as the floor plan`,
+          `Unit "${unit.unitCode}" does not belong to the same property as the floor plan`,
         );
       }
 

@@ -43,7 +43,7 @@ export async function reseedDatabase(): Promise<void> {
     await tx.lead.deleteMany();
     await tx.unit.deleteMany();
     await tx.floor.deleteMany();
-    await tx.mall.deleteMany();
+    await tx.property.deleteMany();
     await tx.user.deleteMany();
 
     // ─── Users ──────────────────────────────────────────────────────────────
@@ -54,29 +54,29 @@ export async function reseedDatabase(): Promise<void> {
     const financePassword = await bcrypt.hash('Finance@123', 10);
 
     const admin = await tx.user.create({
-      data: { name: 'Admin User', email: 'admin@mallcrm.com', passwordHash: adminPassword, role: 'Admin' },
+      data: { name: 'Admin User', email: 'admin@propertycrm.com', passwordHash: adminPassword, role: 'Admin' },
     });
     const sales = await tx.user.create({
-      data: { name: 'Sales User', email: 'sales@mallcrm.com', passwordHash: salesPassword, role: 'Sales' },
+      data: { name: 'Sales User', email: 'sales@propertycrm.com', passwordHash: salesPassword, role: 'Sales' },
     });
     const salesMgr = await tx.user.create({
-      data: { name: 'Sales Manager User', email: 'salesmgr@mallcrm.com', passwordHash: salesMgrPassword, role: 'Sales Manager' },
+      data: { name: 'Sales Manager User', email: 'salesmgr@propertycrm.com', passwordHash: salesMgrPassword, role: 'Sales Manager' },
     });
     await tx.user.create({
-      data: { name: 'Viewer User', email: 'viewer@mallcrm.com', passwordHash: viewerPassword, role: 'Viewer' },
+      data: { name: 'Viewer User', email: 'viewer@propertycrm.com', passwordHash: viewerPassword, role: 'Viewer' },
     });
     await tx.user.create({
-      data: { name: 'Finance User', email: 'finance@mallcrm.com', passwordHash: financePassword, role: 'Finance' },
+      data: { name: 'Finance User', email: 'finance@propertycrm.com', passwordHash: financePassword, role: 'Finance' },
     });
 
-    // ─── Malls ─────────────────────────────────────────────────────────────
-    const mall1 = await tx.mall.create({
+    // ─── Properties ─────────────────────────────────────────────────────────────
+    const property1 = await tx.property.create({
       data: {
-        name: 'Central Plaza Mall', code: 'CPM', address: '123 Main Street, Downtown',
+        name: 'Central Plaza Property', code: 'CPM', address: '123 Main Street, Downtown',
         description: 'Premier shopping destination in the city center', hasFloors: true,
       },
     });
-    const mall2 = await tx.mall.create({
+    const property2 = await tx.property.create({
       data: {
         name: 'Sunset Shopping Center', code: 'SSC', address: '456 Sunset Boulevard, Westside',
         description: 'Family-friendly shopping center with outdoor areas', hasFloors: true,
@@ -85,16 +85,16 @@ export async function reseedDatabase(): Promise<void> {
 
     // ─── Floors ────────────────────────────────────────────────────────────
     const floorB1 = await tx.floor.create({
-      data: { mallId: mall1.id, name: 'Basement 1', floorNumber: -1 },
+      data: { propertyId: property1.id, name: 'Basement 1', floorNumber: -1 },
     });
     const floorF1 = await tx.floor.create({
-      data: { mallId: mall1.id, name: 'Ground Floor', floorNumber: 1 },
+      data: { propertyId: property1.id, name: 'Ground Floor', floorNumber: 1 },
     });
 
     // ─── Units ─────────────────────────────────────────────────────────────
     const unit1 = await tx.unit.create({
       data: {
-        mallId: mall1.id, floorId: floorF1.id,
+        propertyId: property1.id, floorId: floorF1.id,
         unitName: 'Luxury Fashion Store', unitNumber: 'GF-001', unitCode: 'CPM-GF-001',
         internalArea: 150.5, externalArea: 12.0,
         rentPriceInternal: 350000, rentPriceExternal: 420000,
@@ -105,7 +105,7 @@ export async function reseedDatabase(): Promise<void> {
     });
     const unit2 = await tx.unit.create({
       data: {
-        mallId: mall1.id, floorId: floorF1.id,
+        propertyId: property1.id, floorId: floorF1.id,
         unitName: 'Electronics Superstore', unitNumber: 'GF-002', unitCode: 'CPM-GF-002',
         internalArea: 200.0, externalArea: 0,
         rentPriceInternal: 280000, rentPriceExternal: 0,
@@ -116,7 +116,7 @@ export async function reseedDatabase(): Promise<void> {
     });
     const unit3 = await tx.unit.create({
       data: {
-        mallId: mall1.id, floorId: floorB1.id,
+        propertyId: property1.id, floorId: floorB1.id,
         unitName: 'Parking & Storage', unitNumber: 'B1-001', unitCode: 'CPM-B1-001',
         internalArea: 500.0, externalArea: 0,
         rentPriceInternal: 100000, rentPriceExternal: 0,

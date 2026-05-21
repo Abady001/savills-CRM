@@ -1,5 +1,5 @@
 // ============================================================
-// Mall CRM - Prisma Schema
+// Property CRM - Prisma Schema
 // ============================================================
 // SANDBOX: Using SQLite (provider = "sqlite", url = "file:./dev.db")
 // PRODUCTION: Switch to provider = "postgresql" and use @default(uuid())
@@ -32,7 +32,7 @@ model User {
   approvals       Approval[]  @relation("ApprovalReviewer")
 }
 
-model Mall {
+model Property {
   // PRODUCTION: @id @default(uuid())
   id          String   @id @default(cuid())
   name        String
@@ -51,23 +51,23 @@ model Mall {
 model Floor {
   // PRODUCTION: @id @default(uuid())
   id          String   @id @default(cuid())
-  mallId      String
+  propertyId      String
   name        String
   floorNumber Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  mall       Mall        @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  property       Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   units      Unit[]
   floorPlans FloorPlan[]
 
-  @@unique([mallId, floorNumber])
+  @@unique([propertyId, floorNumber])
 }
 
 model Unit {
   // PRODUCTION: @id @default(uuid())
   id                    String   @id @default(cuid())
-  mallId                String
+  propertyId                String
   floorId               String?
   unitName              String
   unitNumber            String
@@ -79,20 +79,20 @@ model Unit {
   servicePriceInternal  Float    @default(0)
   servicePriceExternal  Float    @default(0)
   marketingPercentage   Float    @default(0)
-  insuranceType         String   @default("Fixed value") // "Fixed value" or "Percentage of rent"
+  insuranceType         String   @default("fixed_amount") // "fixed_amount" or "percentage_of_rent"
   insuranceValue        Float    @default(0)
   status                String   @default("Available")   // Available, Negotiation, Hold, Contracted, Unrentable
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  mall              Mall               @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  property              Property               @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   floor             Floor?             @relation(fields: [floorId], references: [id], onDelete: SetNull)
   leadInterests     LeadUnitInterest[]
   reservationUnits  ReservationUnit[]
   contractUnits     ContractUnit[]
   floorPlanUnits    FloorPlanUnit[]
 
-  @@unique([mallId, unitCode])
+  @@unique([propertyId, unitCode])
 }
 
 model Lead {
@@ -284,7 +284,7 @@ model Approval {
 // Sprint 5 — Floor Plans
 model FloorPlan {
   id        String   @id @default(cuid())
-  mallId    String
+  propertyId    String
   floorId   String?
   fileUrl   String
   version   Int      @default(1)
@@ -292,11 +292,11 @@ model FloorPlan {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  mall    Mall              @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  property    Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   floor   Floor?            @relation(fields: [floorId], references: [id], onDelete: SetNull)
   mappings FloorPlanUnit[]
 
-  @@index([mallId])
+  @@index([propertyId])
   @@index([floorId])
   @@index([isActive])
 }

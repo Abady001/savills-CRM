@@ -17,7 +17,7 @@ model User {
   updatedAt    DateTime @updatedAt
 }
 
-model Mall {
+model Property {
   id          String   @id @default(cuid())
   name        String
   code        String   @unique
@@ -33,21 +33,21 @@ model Mall {
 
 model Floor {
   id          String   @id @default(cuid())
-  mallId      String
+  propertyId      String
   name        String
   floorNumber Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  property  Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   units Unit[]
 
-  @@unique([mallId, floorNumber])
+  @@unique([propertyId, floorNumber])
 }
 
 model Unit {
   id                    String   @id @default(cuid())
-  mallId                String
+  propertyId                String
   floorId               String?
   unitName              String
   unitNumber            String
@@ -65,8 +65,8 @@ model Unit {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  property  Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   floor Floor? @relation(fields: [floorId], references: [id], onDelete: SetNull)
 
-  @@unique([mallId, unitCode])
+  @@unique([propertyId, unitCode])
 }

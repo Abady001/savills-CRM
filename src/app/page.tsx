@@ -15,7 +15,7 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!isLoading) {
-      router.replace(isAuthenticated ? '/malls' : '/login');
+      router.replace(isAuthenticated ? '/properties' : '/login');
     }
   }, [isLoading, isAuthenticated, router]);
 

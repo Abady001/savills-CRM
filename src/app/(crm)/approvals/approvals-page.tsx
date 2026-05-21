@@ -7,8 +7,6 @@ import { useAuthStore } from '@/stores/auth';
 import type { Approval } from '@/types';
 import { APPROVAL_STATUS_COLORS, APPROVAL_STAGE_LABELS } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, ClipboardCheck, CheckCircle2, XCircle, RotateCcw, RefreshCw, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { PageHeader, StatusBadge, EmptyState } from '@/components/sam';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -117,136 +116,144 @@ export function ApprovalsPage() {
 
   if (!userCanSeeAny) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Approvals</h2>
-          <p className="text-muted-foreground">Review and manage contract approvals</p>
+      <div className="space-y-5">
+        <PageHeader title="Approvals" description="Contract approval queue and review" />
+        <div className="sam-panel">
+          <EmptyState
+            icon={ClipboardCheck}
+            title="No access"
+            description="You do not have permission to view approvals."
+          />
         </div>
-        <Card>
-          <CardContent className="py-12 text-center">
-            <ClipboardCheck className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-            <h3 className="font-semibold text-lg mb-1">No Access</h3>
-            <p className="text-sm text-muted-foreground">
-              You do not have permission to view approvals.
-            </p>
-          </CardContent>
-        </Card>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Approvals</h2>
-          <p className="text-muted-foreground">Review and manage contract approvals</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={fetchApprovals} disabled={loading}>
-          <RefreshCw className={cn('w-4 h-4 mr-1', loading && 'animate-spin')} />
-          Refresh
-        </Button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Approvals"
+        description="Contract approval queue — sequential review workflow"
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchApprovals}
+            disabled={loading}
+            className="text-[12px] gap-1.5"
+            style={{ borderColor: 'var(--sam-border)', color: 'var(--sam-text-muted)' }}
+          >
+            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
+            Refresh
+          </Button>
+        }
+      />
 
       {/* Pending Approvals Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Pending Approvals</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
+      <div className="sam-panel overflow-hidden">
+        <div
+          className="flex items-center justify-between px-5 py-3.5 border-b"
+          style={{ borderColor: 'var(--sam-divider)', backgroundColor: 'var(--sam-surface-muted)' }}
+        >
+          <h2 className="text-[13px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>
+            Pending Approvals
+          </h2>
+          {visibleApprovals.length > 0 && !loading && (
+            <span
+              className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold"
+              style={{ backgroundColor: 'var(--sam-gold)', color: 'var(--sam-ink-navy)' }}
+            >
+              {visibleApprovals.length}
+            </span>
+          )}
+        </div>
           {loading ? (
-            <div className="p-6 space-y-3">
+            <div className="p-5 space-y-2.5">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
+                <Skeleton key={i} className="h-11 w-full" />
               ))}
             </div>
           ) : visibleApprovals.length === 0 ? (
-            <div className="py-12 text-center">
-              <ClipboardCheck className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-              <h3 className="font-semibold text-lg mb-1">No pending approvals</h3>
-              <p className="text-sm text-muted-foreground">
-                All approvals have been processed.
-              </p>
-            </div>
+            <EmptyState
+              icon={ClipboardCheck}
+              title="No pending approvals"
+              description="All approvals have been processed."
+            />
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="sam-table">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="text-xs">Contract #</TableHead>
-                    <TableHead className="text-xs hidden md:table-cell">Client</TableHead>
-                    <TableHead className="text-xs">Stage</TableHead>
-                    <TableHead className="text-xs">Status</TableHead>
-                    <TableHead className="text-xs hidden sm:table-cell">Created</TableHead>
-                    <TableHead className="text-xs text-right">Actions</TableHead>
+                    <TableHead>Contract #</TableHead>
+                    <TableHead className="hidden md:table-cell">Client</TableHead>
+                    <TableHead>Stage</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="hidden sm:table-cell">Created</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {visibleApprovals.map((appr) => (
                     <TableRow key={appr.id}>
-                      <TableCell className="text-xs">
+                      <TableCell>
                         <div className="flex items-center gap-2">
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7"
+                            className="h-8 w-8 shrink-0"
+                            aria-label={`View contract ${appr.contract?.contractNumber || appr.contractId}`}
                             onClick={() => router.push(`/contracts/${appr.contractId}`)}
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="w-3 h-3" aria-hidden="true" />
                           </Button>
-                          <span className="font-mono font-medium">
+                          <span className="font-mono text-[12px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>
                             {appr.contract?.contractNumber || appr.contractId}
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-xs hidden md:table-cell">
+                      <TableCell className="text-[13px] hidden md:table-cell" style={{ color: 'var(--sam-text-body)' }}>
                         {appr.contract?.client?.name || '—'}
                       </TableCell>
-                      <TableCell className="text-xs">
-                        <Badge variant="outline" className="text-xs">
-                          {APPROVAL_STAGE_LABELS[appr.approvalStage] || appr.approvalStage}
-                        </Badge>
+                      <TableCell>
+                        <StatusBadge status={appr.approvalStage} variant="stage" />
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={cn('text-xs', APPROVAL_STATUS_COLORS[appr.status])}
-                        >
-                          {appr.status.replace(/_/g, ' ')}
-                        </Badge>
+                        <StatusBadge status={appr.status} variant="approval" />
                       </TableCell>
-                      <TableCell className="text-xs hidden sm:table-cell">
+                      <TableCell className="text-[12px] hidden sm:table-cell" style={{ color: 'var(--sam-text-muted)' }}>
                         {formatDate(appr.createdAt)}
                       </TableCell>
                       <TableCell className="text-right">
                         {canActOnStage(appr.approvalStage) && appr.status === 'pending' && (
-                          <div className="flex justify-end gap-1">
+                          <div className="flex justify-end gap-2">
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 text-xs text-emerald-700 hover:text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+                              className="h-7 text-[11px] font-medium gap-1"
+                              style={{ borderColor: '#BFE3D0', color: '#145A3C', backgroundColor: '#EAF6F0' }}
                               onClick={() => openActionDialog(appr, 'approve')}
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                              <CheckCircle2 className="w-3 h-3" />
                               Approve
                             </Button>
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 text-xs text-red-700 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/30"
+                              className="h-7 text-[11px] font-medium gap-1"
+                              style={{ borderColor: '#FBC9C9', color: '#7A1F1F', backgroundColor: '#FEF1F1' }}
                               onClick={() => openActionDialog(appr, 'reject')}
                             >
-                              <XCircle className="w-3.5 h-3.5 mr-1" />
+                              <XCircle className="w-3 h-3" />
                               Reject
                             </Button>
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 text-xs text-amber-700 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/30"
+                              className="h-7 text-[11px] font-medium gap-1"
+                              style={{ borderColor: '#EAD8A1', color: '#6B5208', backgroundColor: '#FBF5E3' }}
                               onClick={() => openActionDialog(appr, 'return_for_edit')}
                             >
-                              <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                              <RotateCcw className="w-3 h-3" />
                               Return
                             </Button>
                           </div>
@@ -258,8 +265,7 @@ export function ApprovalsPage() {
               </Table>
             </div>
           )}
-        </CardContent>
-      </Card>
+      </div>
 
       {/* ─── Action Dialog (Approve / Reject / Return) ──────────────────────── */}
       <Dialog open={actionDialogOpen} onOpenChange={setActionDialogOpen}>
@@ -307,11 +313,12 @@ export function ApprovalsPage() {
             <Button
               onClick={handleAction}
               disabled={actionLoading || (actionType !== 'approve' && !actionComment.trim())}
+              variant="outline"
               className={
                 actionType === 'approve'
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                  ? 'sam-action-approve'
                   : actionType === 'reject'
-                    ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                    ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 border-destructive'
                     : ''
               }
             >

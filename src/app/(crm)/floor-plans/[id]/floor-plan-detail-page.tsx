@@ -11,8 +11,6 @@ import {
   UNIT_STATUS_STROKE,
 } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -31,10 +29,12 @@ import {
   Plus,
   X,
 } from 'lucide-react';
+import Link from 'next/link';
 import { toast } from 'sonner';
+import { StatusBadge, EmptyState } from '@/components/sam';
 import { cn } from '@/lib/utils';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ── Helpers ──────────────────────────────────────────────────────────────────
 
 interface ShapeCoords {
   type: string;
@@ -50,27 +50,20 @@ interface LabelPos {
 }
 
 function parseShape(json: string): ShapeCoords | null {
-  try {
-    return JSON.parse(json) as ShapeCoords;
-  } catch {
-    return null;
-  }
+  try { return JSON.parse(json) as ShapeCoords; } catch { return null; }
 }
 
 function parseLabel(json: string | null): LabelPos | null {
   if (!json) return null;
-  try {
-    return JSON.parse(json) as LabelPos;
-  } catch {
-    return null;
-  }
+  try { return JSON.parse(json) as LabelPos; } catch { return null; }
 }
 
-const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString();
+const formatDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
 const STATUS_KEYS = Object.keys(UNIT_STATUS_STROKE) as Array<keyof typeof UNIT_STATUS_STROKE>;
 
-// ─── Component ────────────────────────────────────────────────────────────────
+// ── Component ────────────────────────────────────────────────────────────────
 
 export function FloorPlanDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -78,16 +71,13 @@ export function FloorPlanDetailPage() {
   const router = useRouter();
   const isAdmin = user?.role === 'Admin';
 
-  // Data
   const [plan, setPlan] = useState<FloorPlan | null>(null);
   const [loading, setLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
-  // Unit info sheet
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedMapping, setSelectedMapping] = useState<FloorPlanUnitMapping | null>(null);
 
-  // Edit mappings dialog
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editMappings, setEditMappings] = useState<FloorPlanUnitMapping[]>([]);
   const [unmappedUnits, setUnmappedUnits] = useState<Unit[]>([]);
@@ -97,8 +87,6 @@ export function FloorPlanDetailPage() {
   const [editLoading, setEditLoading] = useState(false);
   const [unitsLoading, setUnitsLoading] = useState(false);
   const [deleteLoadingId, setDeleteLoadingId] = useState<string | null>(null);
-
-  // ─── Fetch Floor Plan ───────────────────────────────────────────────────
 
   const fetchPlan = useCallback(async () => {
     setLoading(true);
@@ -113,18 +101,12 @@ export function FloorPlanDetailPage() {
     }
   }, [id]);
 
-  useEffect(() => {
-    fetchPlan();
-  }, [fetchPlan]);
-
-  // ─── Click unit overlay ─────────────────────────────────────────────────
+  useEffect(() => { fetchPlan(); }, [fetchPlan]);
 
   function handleUnitClick(mapping: FloorPlanUnitMapping) {
     setSelectedMapping(mapping);
     setSheetOpen(true);
   }
-
-  // ─── Edit Mappings ──────────────────────────────────────────────────────
 
   async function openEditDialog() {
     if (!plan) return;
@@ -133,7 +115,7 @@ export function FloorPlanDetailPage() {
     setNewMappings([]);
     setUnitsLoading(true);
     try {
-      const units = await apiFetch<Unit[]>(`/units?mallId=${plan.mallId}`);
+      const units = await apiFetch<Unit[]>(`/units?propertyId=${plan.propertyId}`);
       const mappedIds = new Set((plan.mappings || []).map((m) => m.unitId));
       setUnmappedUnits(units.filter((u) => !mappedIds.has(u.id)));
     } catch {
@@ -155,17 +137,13 @@ export function FloorPlanDetailPage() {
   }
 
   function updateNewMapping(index: number, field: string, value: string) {
-    setNewMappings((prev) =>
-      prev.map((m, i) => (i === index ? { ...m, [field]: value } : m))
-    );
+    setNewMappings((prev) => prev.map((m, i) => (i === index ? { ...m, [field]: value } : m)));
   }
 
   async function handleDeleteMapping(mappingId: string) {
     setDeleteLoadingId(mappingId);
     try {
-      await apiFetch(`/floor-plans/${id}/unit-mappings/${mappingId}`, {
-        method: 'DELETE',
-      });
+      await apiFetch(`/floor-plans/${id}/unit-mappings/${mappingId}`, { method: 'DELETE' });
       toast.success('Mapping deleted');
       setEditMappings((prev) => prev.filter((m) => m.id !== mappingId));
       fetchPlan();
@@ -177,40 +155,17 @@ export function FloorPlanDetailPage() {
   }
 
   async function handleSaveAll() {
-    if (newMappings.length === 0) {
-      setEditDialogOpen(false);
-      return;
-    }
-
-    // Validate
+    if (newMappings.length === 0) { setEditDialogOpen(false); return; }
     const valid = newMappings.every((m) => m.unitId && m.x && m.y && m.width && m.height);
-    if (!valid) {
-      toast.error('Please fill in all fields for each new mapping');
-      return;
-    }
-
+    if (!valid) { toast.error('Please fill in all fields for each new mapping'); return; }
     setEditLoading(true);
     try {
       const mappings = newMappings.map((m) => ({
         unitId: m.unitId,
-        shapeCoordinates: {
-          type: 'rectangle',
-          x: parseFloat(m.x),
-          y: parseFloat(m.y),
-          width: parseFloat(m.width),
-          height: parseFloat(m.height),
-        },
-        labelPosition: {
-          x: parseFloat(m.labelX),
-          y: parseFloat(m.labelY),
-        },
+        shapeCoordinates: { type: 'rectangle', x: parseFloat(m.x), y: parseFloat(m.y), width: parseFloat(m.width), height: parseFloat(m.height) },
+        labelPosition: { x: parseFloat(m.labelX), y: parseFloat(m.labelY) },
       }));
-
-      await apiFetch(`/floor-plans/${id}/unit-mappings`, {
-        method: 'POST',
-        body: JSON.stringify({ mappings }),
-      });
-
+      await apiFetch(`/floor-plans/${id}/unit-mappings`, { method: 'POST', body: JSON.stringify({ mappings }) });
       toast.success(`${mappings.length} mapping(s) saved`);
       setEditDialogOpen(false);
       fetchPlan();
@@ -221,258 +176,216 @@ export function FloorPlanDetailPage() {
     }
   }
 
-  // ─── Render: Loading ────────────────────────────────────────────────────
-
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-9 w-9" />
-          <div className="space-y-2">
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-4 w-72" />
-          </div>
-        </div>
-        <Skeleton className="h-[500px] w-full rounded-lg" />
+      <div className="space-y-5">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-[400px] w-full rounded-[12px]" />
       </div>
     );
   }
 
   if (!plan) {
     return (
-      <div className="space-y-6">
-        <Button variant="ghost" size="sm" onClick={() => router.push('/floor-plans')}>
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Back to Floor Plans
-        </Button>
-        <Card>
-          <CardContent className="py-12 text-center">
-            <Map className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-            <h3 className="font-semibold text-lg mb-1">Floor plan not found</h3>
-            <p className="text-sm text-muted-foreground">
-              The floor plan you are looking for does not exist.
-            </p>
-          </CardContent>
-        </Card>
+      <div className="space-y-5">
+        <Link href="/floor-plans" className="inline-flex items-center gap-1.5 text-[12px] font-medium" style={{ color: 'var(--sam-text-muted)' }}>
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Floor Plans
+        </Link>
+        <div className="sam-panel">
+          <EmptyState icon={Map} title="Floor plan not found" description="The floor plan you are looking for does not exist." />
+        </div>
       </div>
     );
   }
 
   const mappedUnits = plan.mappings || [];
 
-  // ─── Render ─────────────────────────────────────────────────────────────
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/floor-plans')}>
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-2xl font-bold tracking-tight">
-                {plan.mall?.name || 'Unknown Mall'}
-              </h2>
-              <Badge
-                variant="outline"
-                className={cn(
-                  'text-xs',
-                  plan.isActive
-                    ? 'bg-emerald-500/20 text-emerald-700 border-emerald-500'
-                    : 'bg-gray-500/20 text-gray-700 border-gray-500'
-                )}
-              >
-                {plan.isActive ? 'Active' : 'Inactive'}
-              </Badge>
-              <Badge variant="secondary" className="text-xs">
-                v{plan.version}
-              </Badge>
-            </div>
-            <p className="text-muted-foreground text-sm">
-              {plan.floor
-                ? `Floor ${plan.floor.floorNumber} — ${plan.floor.name}`
-                : 'No floor assigned'}
-              {' · '}Created {formatDate(plan.createdAt)}
-              {' · '}{mappedUnits.length} unit{mappedUnits.length !== 1 ? 's' : ''} mapped
-            </p>
+    <div className="space-y-5">
+      {/* Back nav */}
+      <Link
+        href="/floor-plans"
+        className="inline-flex items-center gap-1.5 text-[12px] font-medium"
+        style={{ color: 'var(--sam-text-muted)' }}
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Floor Plans
+      </Link>
+
+      {/* Page header */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1
+              className="text-[22px] font-semibold tracking-tight"
+              style={{ color: 'var(--sam-text-strong)', letterSpacing: '-0.01em' }}
+            >
+              {plan.property?.name || 'Unknown Property'}
+            </h1>
+            {/* Active/Inactive status */}
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border"
+              style={plan.isActive
+                ? { backgroundColor: '#EAF6F0', borderColor: '#BFE3D0', color: '#145A3C' }
+                : { backgroundColor: '#F1F2F4', borderColor: '#D5D8DE', color: '#3D4452' }
+              }
+            >
+              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: plan.isActive ? '#1F8A5B' : '#6B7280' }} />
+              {plan.isActive ? 'Active' : 'Inactive'}
+            </span>
+            <span
+              className="text-[11px] font-mono px-1.5 py-0.5 rounded"
+              style={{ backgroundColor: 'var(--sam-surface-muted)', color: 'var(--sam-text-muted)', border: '1px solid var(--sam-border)' }}
+            >
+              v{plan.version}
+            </span>
           </div>
+          <p className="text-[12px] mt-1" style={{ color: 'var(--sam-text-muted)' }}>
+            {plan.floor ? `Floor ${plan.floor.floorNumber} — ${plan.floor.name}` : 'Property-wide plan'}
+            {' · '}Created {formatDate(plan.createdAt)}
+            {' · '}{mappedUnits.length} unit{mappedUnits.length !== 1 ? 's' : ''} mapped
+          </p>
         </div>
         {isAdmin && (
-          <Button size="sm" onClick={openEditDialog}>
-            <Edit3 className="w-4 h-4 mr-1" />
+          <Button
+            size="sm"
+            className="text-[12px] font-medium gap-1.5 self-start"
+            style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}
+            onClick={openEditDialog}
+          >
+            <Edit3 className="w-3.5 h-3.5" />
             Edit Mappings
           </Button>
         )}
       </div>
 
-      {/* Status Legend */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-medium text-muted-foreground mr-1">Legend:</span>
-            {STATUS_KEYS.map((status) => (
-              <div key={status} className="flex items-center gap-1.5">
-                <div
-                  className="w-3 h-3 rounded-sm border"
-                  style={{
-                    backgroundColor: UNIT_STATUS_FILL[status],
-                    borderColor: UNIT_STATUS_STROKE[status],
-                  }}
-                />
-                <span className="text-xs">{status}</span>
-              </div>
-            ))}
+      {/* Status legend */}
+      <div
+        className="sam-panel px-4 py-3 flex flex-wrap items-center gap-3"
+      >
+        <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--sam-text-muted)' }}>
+          Legend
+        </span>
+        {STATUS_KEYS.map((status) => (
+          <div key={status} className="flex items-center gap-1.5">
+            <div
+              className="w-3 h-3 rounded-sm border"
+              style={{ backgroundColor: UNIT_STATUS_FILL[status], borderColor: UNIT_STATUS_STROKE[status] }}
+            />
+            <span className="text-[12px]" style={{ color: 'var(--sam-text-body)' }}>{status}</span>
           </div>
-        </CardContent>
-      </Card>
+        ))}
+      </div>
 
-      {/* Floor Plan Viewer */}
-      <Card>
-        <CardContent className="p-0">
-          <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
-            {/* Image container */}
-            <div className="absolute inset-0 bg-muted/50">
-              {plan.fileUrl && !imageError ? (
-                <img
-                  src={plan.fileUrl}
-                  alt={`Floor plan v${plan.version}`}
-                  className="w-full h-full object-contain"
-                  onError={() => setImageError(true)}
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="text-center">
-                    <Map className="w-16 h-16 mx-auto mb-3 text-muted-foreground/30" />
-                    <p className="text-sm text-muted-foreground">
-                      {imageError ? 'Failed to load image' : 'No image available'}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">{plan.fileUrl}</p>
-                  </div>
+      {/* Floor plan viewer */}
+      <div className="sam-panel overflow-hidden">
+        <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
+          <div className="absolute inset-0" style={{ backgroundColor: 'var(--sam-surface-muted)' }}>
+            {plan.fileUrl && !imageError ? (
+              <img
+                src={plan.fileUrl}
+                alt={`Floor plan v${plan.version}`}
+                className="w-full h-full object-contain"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <div className="text-center">
+                  <Map className="w-16 h-16 mx-auto mb-3 opacity-20" style={{ color: 'var(--sam-text-muted)' }} />
+                  <p className="text-[13px]" style={{ color: 'var(--sam-text-muted)' }}>
+                    {imageError ? 'Failed to load image' : 'No image available'}
+                  </p>
+                  {plan.fileUrl && (
+                    <p className="text-[11px] mt-1 font-mono" style={{ color: 'var(--sam-text-muted)' }}>{plan.fileUrl}</p>
+                  )}
                 </div>
-              )}
+              </div>
+            )}
 
-              {/* Unit overlays */}
-              {mappedUnits.map((mapping) => {
-                const shape = parseShape(mapping.shapeCoordinatesJson);
-                const label = parseLabel(mapping.labelPositionJson);
-                if (!shape) return null;
-
-                const status = mapping.unit?.status || 'Available';
-                const fillColor = UNIT_STATUS_FILL[status] || UNIT_STATUS_FILL.Available;
-                const strokeColor = UNIT_STATUS_STROKE[status] || UNIT_STATUS_STROKE.Available;
-
-                // Label position: use labelPositionJson or center of rectangle
-                const labelX = label ? label.x : shape.x + shape.width / 2;
-                const labelY = label ? label.y : shape.y + shape.height / 2;
-
-                return (
-                  <button
-                    key={mapping.id}
-                    className="absolute cursor-pointer transition-opacity hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-primary/50 rounded-sm"
+            {/* Unit overlays — canvas logic preserved exactly */}
+            {mappedUnits.map((mapping) => {
+              const shape = parseShape(mapping.shapeCoordinatesJson);
+              const label = parseLabel(mapping.labelPositionJson);
+              if (!shape) return null;
+              const status = mapping.unit?.status || 'Available';
+              const fillColor = UNIT_STATUS_FILL[status] || UNIT_STATUS_FILL.Available;
+              const strokeColor = UNIT_STATUS_STROKE[status] || UNIT_STATUS_STROKE.Available;
+              const labelX = label ? label.x : shape.x + shape.width / 2;
+              const labelY = label ? label.y : shape.y + shape.height / 2;
+              return (
+                <button
+                  key={mapping.id}
+                  className="absolute cursor-pointer transition-opacity hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-primary/50 rounded-sm"
+                  style={{
+                    left: `${shape.x}%`,
+                    top: `${shape.y}%`,
+                    width: `${shape.width}%`,
+                    height: `${shape.height}%`,
+                    backgroundColor: fillColor,
+                    border: `2px solid ${strokeColor}`,
+                  }}
+                  onClick={() => handleUnitClick(mapping)}
+                  title={mapping.unit?.unitCode || 'Unit'}
+                >
+                  <span
+                    className="absolute text-[10px] font-semibold leading-tight pointer-events-none truncate max-w-full text-center"
                     style={{
-                      left: `${shape.x}%`,
-                      top: `${shape.y}%`,
-                      width: `${shape.width}%`,
-                      height: `${shape.height}%`,
-                      backgroundColor: fillColor,
-                      border: `2px solid ${strokeColor}`,
+                      left: `${labelX}%`,
+                      top: `${labelY}%`,
+                      transform: 'translate(-50%, -50%)',
+                      color: strokeColor,
                     }}
-                    onClick={() => handleUnitClick(mapping)}
-                    title={mapping.unit?.unitCode || 'Unit'}
                   >
-                    <span
-                      className="absolute text-[10px] font-semibold leading-tight pointer-events-none truncate max-w-full text-center"
-                      style={{
-                        left: `${labelX}%`,
-                        top: `${labelY}%`,
-                        transform: 'translate(-50%, -50%)',
-                        color: strokeColor,
-                      }}
-                    >
-                      {mapping.unit?.unitCode || ''}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    {mapping.unit?.unitCode || ''}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      {/* ─── Unit Info Sheet ───────────────────────────────────────────────── */}
+      {/* Unit Info Sheet */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent className="sm:max-w-md">
+        <SheetContent className="sm:max-w-sm">
           <SheetHeader>
-            <SheetTitle>Unit Details</SheetTitle>
-            <SheetDescription>
+            <SheetTitle className="text-[16px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>
+              Unit Details
+            </SheetTitle>
+            <SheetDescription className="text-[12px] font-mono" style={{ color: 'var(--sam-text-muted)' }}>
               {selectedMapping?.unit?.unitCode || 'Unit information'}
             </SheetDescription>
           </SheetHeader>
-          {selectedMapping && selectedMapping.unit && (
-            <div className="space-y-4 mt-4">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Unit Code</span>
-                  <span className="text-sm font-semibold">{selectedMapping.unit.unitCode}</span>
+          {selectedMapping?.unit && (
+            <div className="mt-5 space-y-0">
+              {[
+                { label: 'Code', value: <span className="font-mono font-semibold">{selectedMapping.unit.unitCode}</span> },
+                { label: 'Name', value: selectedMapping.unit.unitName },
+                { label: 'Number', value: selectedMapping.unit.unitNumber },
+                {
+                  label: 'Status',
+                  value: <StatusBadge status={selectedMapping.unit.status} variant="unit" />,
+                },
+                { label: 'Internal Area', value: `${selectedMapping.unit.internalArea} m²` },
+                ...(selectedMapping.unit.property ? [{ label: 'Property', value: selectedMapping.unit.property.name }] : []),
+                ...(selectedMapping.unit.floor ? [{ label: 'Floor', value: `F${selectedMapping.unit.floor.floorNumber} — ${selectedMapping.unit.floor.name}` }] : []),
+              ].map(({ label, value }) => (
+                <div key={label}>
+                  <div className="flex items-start justify-between py-2.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--sam-text-muted)' }}>{label}</span>
+                    <div className="text-[13px] text-right" style={{ color: 'var(--sam-text-body)' }}>{value}</div>
+                  </div>
+                  <div className="h-px" style={{ backgroundColor: 'var(--sam-divider)' }} />
                 </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Unit Name</span>
-                  <span className="text-sm">{selectedMapping.unit.unitName}</span>
-                </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Unit Number</span>
-                  <span className="text-sm">{selectedMapping.unit.unitNumber}</span>
-                </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Status</span>
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      'text-xs',
-                      UNIT_STATUS_COLORS[selectedMapping.unit.status] || ''
-                    )}
-                  >
-                    {selectedMapping.unit.status}
-                  </Badge>
-                </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Internal Area</span>
-                  <span className="text-sm">{selectedMapping.unit.internalArea} m²</span>
-                </div>
-                <Separator />
-                {selectedMapping.unit.mall && (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Mall</span>
-                      <span className="text-sm">{selectedMapping.unit.mall.name}</span>
-                    </div>
-                    <Separator />
-                  </>
-                )}
-                {selectedMapping.unit.floor && (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Floor</span>
-                      <span className="text-sm">
-                        F{selectedMapping.unit.floor.floorNumber} — {selectedMapping.unit.floor.name}
-                      </span>
-                    </div>
-                    <Separator />
-                  </>
-                )}
-              </div>
+              ))}
             </div>
           )}
         </SheetContent>
       </Sheet>
 
-      {/* ─── Edit Mappings Dialog ──────────────────────────────────────────── */}
+      {/* Edit Mappings Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
           <DialogHeader>
@@ -482,23 +395,23 @@ export function FloorPlanDetailPage() {
             </DialogDescription>
           </DialogHeader>
 
-          {/* Existing mappings */}
           <div className="flex-1 overflow-y-auto space-y-4 min-h-0">
+            {/* Existing mappings */}
             <div>
-              <h4 className="text-sm font-semibold mb-2">
+              <h4 className="text-[12px] font-semibold mb-2" style={{ color: 'var(--sam-text-strong)' }}>
                 Existing Mappings ({editMappings.length})
               </h4>
               {editMappings.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No mappings yet.</p>
+                <p className="text-[12px]" style={{ color: 'var(--sam-text-muted)' }}>No mappings yet.</p>
               ) : (
                 <ScrollArea className="max-h-48">
-                  <Table>
+                  <Table className="sam-table">
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="text-xs">Unit</TableHead>
-                        <TableHead className="text-xs">Status</TableHead>
-                        <TableHead className="text-xs hidden sm:table-cell">Position</TableHead>
-                        <TableHead className="text-xs text-right">Action</TableHead>
+                        <TableHead>Unit</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="hidden sm:table-cell">Position</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -506,40 +419,29 @@ export function FloorPlanDetailPage() {
                         const shape = parseShape(mapping.shapeCoordinatesJson);
                         return (
                           <TableRow key={mapping.id}>
-                            <TableCell className="text-xs font-medium">
+                            <TableCell className="text-[12px] font-mono font-medium" style={{ color: 'var(--sam-text-strong)' }}>
                               {mapping.unit?.unitCode || mapping.unitId}
                             </TableCell>
                             <TableCell>
                               {mapping.unit?.status && (
-                                <Badge
-                                  variant="outline"
-                                  className={cn(
-                                    'text-xs',
-                                    UNIT_STATUS_COLORS[mapping.unit.status] || ''
-                                  )}
-                                >
-                                  {mapping.unit.status}
-                                </Badge>
+                                <StatusBadge status={mapping.unit.status} variant="unit" />
                               )}
                             </TableCell>
-                            <TableCell className="text-xs hidden sm:table-cell text-muted-foreground">
-                              {shape
-                                ? `x:${shape.x.toFixed(1)} y:${shape.y.toFixed(1)} w:${shape.width.toFixed(1)} h:${shape.height.toFixed(1)}`
-                                : '—'}
+                            <TableCell className="text-[11px] hidden sm:table-cell font-mono" style={{ color: 'var(--sam-text-muted)' }}>
+                              {shape ? `x:${shape.x.toFixed(1)} y:${shape.y.toFixed(1)} w:${shape.width.toFixed(1)} h:${shape.height.toFixed(1)}` : '—'}
                             </TableCell>
                             <TableCell className="text-right">
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 text-destructive hover:text-destructive"
+                                className="h-9 w-9 text-destructive"
+                                aria-label={`Remove mapping for unit ${mapping.unit?.unitCode || mapping.unitId}`}
                                 disabled={deleteLoadingId === mapping.id}
                                 onClick={() => handleDeleteMapping(mapping.id)}
                               >
-                                {deleteLoadingId === mapping.id ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                ) : (
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                )}
+                                {deleteLoadingId === mapping.id
+                                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                  : <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
                               </Button>
                             </TableCell>
                           </TableRow>
@@ -555,146 +457,87 @@ export function FloorPlanDetailPage() {
 
             {/* Add new mappings */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-sm font-semibold">Add New Mappings</h4>
+              <div className="flex items-center justify-between mb-2.5">
+                <h4 className="text-[12px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>Add New Mappings</h4>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 text-xs"
+                  className="h-7 text-[11px] gap-1"
+                  style={{ borderColor: 'var(--sam-border)', color: 'var(--sam-text-muted)' }}
                   onClick={addNewMappingRow}
                 >
-                  <Plus className="w-3 h-3 mr-1" />
+                  <Plus className="w-3 h-3" />
                   Add Mapping
                 </Button>
               </div>
               {unitsLoading ? (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Loader2 className="w-3 h-3 animate-spin" />
+                <div className="flex items-center gap-2 text-[12px]" style={{ color: 'var(--sam-text-muted)' }}>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   Loading units...
                 </div>
               ) : unmappedUnits.length === 0 && newMappings.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  All units are already mapped.
-                </p>
+                <p className="text-[12px]" style={{ color: 'var(--sam-text-muted)' }}>All units are already mapped.</p>
               ) : (
                 <ScrollArea className="max-h-64">
                   <div className="space-y-3">
                     {newMappings.map((nm, idx) => (
-                      <Card key={idx} className="p-3">
+                      <div
+                        key={idx}
+                        className="p-3 rounded-[10px] border"
+                        style={{ backgroundColor: 'var(--sam-surface-muted)', borderColor: 'var(--sam-border)' }}
+                      >
                         <div className="flex items-start gap-2">
                           <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {/* Unit select */}
                             <div className="col-span-2 sm:col-span-4 space-y-1">
-                              <Label className="text-xs">Unit</Label>
+                              <Label htmlFor={`unit-select-${idx}`} className="text-[11px]">Unit</Label>
                               <select
-                                className="w-full h-8 rounded-md border bg-transparent px-2 text-xs"
+                                id={`unit-select-${idx}`}
+                                className="w-full h-8 rounded-md border px-2 text-[12px]"
+                                style={{ backgroundColor: 'var(--sam-surface)', borderColor: 'var(--sam-border)', color: 'var(--sam-text-body)' }}
                                 value={nm.unitId}
                                 onChange={(e) => updateNewMapping(idx, 'unitId', e.target.value)}
                               >
                                 <option value="">Select unit...</option>
                                 {unmappedUnits
-                                  .filter(
-                                    (u) =>
-                                      !newMappings.some(
-                                        (m, i) => i !== idx && m.unitId === u.id
-                                      )
-                                  )
+                                  .filter((u) => !newMappings.some((m, i) => i !== idx && m.unitId === u.id))
                                   .map((u) => (
-                                    <option key={u.id} value={u.id}>
-                                      {u.unitCode} — {u.unitName}
-                                    </option>
+                                    <option key={u.id} value={u.id}>{u.unitCode} — {u.unitName}</option>
                                   ))}
                               </select>
                             </div>
-                            {/* X */}
-                            <div className="space-y-1">
-                              <Label className="text-xs">X (%)</Label>
-                              <Input
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="0.1"
-                                value={nm.x}
-                                onChange={(e) => updateNewMapping(idx, 'x', e.target.value)}
-                                className="h-8 text-xs"
-                              />
-                            </div>
-                            {/* Y */}
-                            <div className="space-y-1">
-                              <Label className="text-xs">Y (%)</Label>
-                              <Input
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="0.1"
-                                value={nm.y}
-                                onChange={(e) => updateNewMapping(idx, 'y', e.target.value)}
-                                className="h-8 text-xs"
-                              />
-                            </div>
-                            {/* Width */}
-                            <div className="space-y-1">
-                              <Label className="text-xs">Width (%)</Label>
-                              <Input
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="0.1"
-                                value={nm.width}
-                                onChange={(e) => updateNewMapping(idx, 'width', e.target.value)}
-                                className="h-8 text-xs"
-                              />
-                            </div>
-                            {/* Height */}
-                            <div className="space-y-1">
-                              <Label className="text-xs">Height (%)</Label>
-                              <Input
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="0.1"
-                                value={nm.height}
-                                onChange={(e) => updateNewMapping(idx, 'height', e.target.value)}
-                                className="h-8 text-xs"
-                              />
-                            </div>
-                            {/* Label X */}
-                            <div className="space-y-1">
-                              <Label className="text-xs">Label X (%)</Label>
-                              <Input
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="0.1"
-                                value={nm.labelX}
-                                onChange={(e) => updateNewMapping(idx, 'labelX', e.target.value)}
-                                className="h-8 text-xs"
-                              />
-                            </div>
-                            {/* Label Y */}
-                            <div className="space-y-1">
-                              <Label className="text-xs">Label Y (%)</Label>
-                              <Input
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="0.1"
-                                value={nm.labelY}
-                                onChange={(e) => updateNewMapping(idx, 'labelY', e.target.value)}
-                                className="h-8 text-xs"
-                              />
-                            </div>
+                            {[
+                              { field: 'x', label: 'X (%)' },
+                              { field: 'y', label: 'Y (%)' },
+                              { field: 'width', label: 'Width (%)' },
+                              { field: 'height', label: 'Height (%)' },
+                              { field: 'labelX', label: 'Label X (%)' },
+                              { field: 'labelY', label: 'Label Y (%)' },
+                            ].map(({ field, label }) => (
+                              <div key={field} className="space-y-1">
+                                <Label className="text-[11px]">{label}</Label>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  max="100"
+                                  step="0.1"
+                                  value={nm[field as keyof typeof nm]}
+                                  onChange={(e) => updateNewMapping(idx, field, e.target.value)}
+                                  className="h-8 text-[12px]"
+                                />
+                              </div>
+                            ))}
                           </div>
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 shrink-0 mt-5"
+                            className="h-8 w-8 shrink-0 mt-5"
+                            aria-label={`Remove new mapping row ${idx + 1}`}
                             onClick={() => removeNewMappingRow(idx)}
                           >
                             <X className="w-3.5 h-3.5" />
                           </Button>
                         </div>
-                      </Card>
+                      </div>
                     ))}
                   </div>
                 </ScrollArea>
@@ -703,12 +546,11 @@ export function FloorPlanDetailPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
-              Cancel
-            </Button>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
             <Button
               onClick={handleSaveAll}
               disabled={editLoading || newMappings.length === 0}
+              style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}
             >
               {editLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               <Save className="w-4 h-4 mr-1" />

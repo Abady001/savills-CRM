@@ -1,8 +1,8 @@
 import { IsString, IsOptional, IsBoolean } from 'class-validator';
 import { PartialType } from '@nestjs/mapped-types';
-import { CreateMallDto } from './create-mall.dto';
+import { CreatePropertyDto } from './create-property.dto';
 
-export class UpdateMallDto extends PartialType(CreateMallDto) {
+export class UpdatePropertyDto extends PartialType(CreatePropertyDto) {
   @IsString()
   @IsOptional()
   name?: string;

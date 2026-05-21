@@ -1,5 +1,5 @@
 // ============================================================
-// Mall CRM - Prisma Schema (PostgreSQL)
+// Property CRM - Prisma Schema (PostgreSQL)
 // ============================================================
 // PRODUCTION: Uses PostgreSQL with uuid() for all id fields.
 //   Replace prisma/schema.prisma with this file to switch.
@@ -24,7 +24,7 @@ model User {
   updatedAt    DateTime @updatedAt
 }
 
-model Mall {
+model Property {
   id          String   @id @default(uuid()) @db.Uuid
   name        String   @db.Text
   code        String   @unique
@@ -40,21 +40,21 @@ model Mall {
 
 model Floor {
   id          String   @id @default(uuid()) @db.Uuid
-  mallId      String   @db.Uuid
+  propertyId      String   @db.Uuid
   name        String   @db.Text
   floorNumber Int      @db.SmallInt
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  property  Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   units Unit[]
 
-  @@unique([mallId, floorNumber])
+  @@unique([propertyId, floorNumber])
 }
 
 model Unit {
   id                    String   @id @default(uuid()) @db.Uuid
-  mallId                String   @db.Uuid
+  propertyId                String   @db.Uuid
   floorId               String?  @db.Uuid
   unitName              String   @db.Text
   unitNumber            String   @db.Text
@@ -72,8 +72,8 @@ model Unit {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  mall  Mall   @relation(fields: [mallId], references: [id], onDelete: Cascade)
+  property  Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   floor Floor? @relation(fields: [floorId], references: [id], onDelete: SetNull)
 
-  @@unique([mallId, unitCode])
+  @@unique([propertyId, unitCode])
 }

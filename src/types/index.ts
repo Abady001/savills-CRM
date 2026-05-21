@@ -9,7 +9,7 @@ export interface User {
   updatedAt?: string;
 }
 
-export interface Mall {
+export interface Property {
   id: string;
   name: string;
   code: string;
@@ -26,7 +26,7 @@ export interface Mall {
 
 export interface Floor {
   id: string;
-  mallId: string;
+  propertyId: string;
   name: string;
   floorNumber: number;
   createdAt: string;
@@ -38,7 +38,7 @@ export interface Floor {
 
 export interface Unit {
   id: string;
-  mallId: string;
+  propertyId: string;
   floorId: string | null;
   unitName: string;
   unitNumber: string;
@@ -55,7 +55,7 @@ export interface Unit {
   status: 'Available' | 'Negotiation' | 'Hold' | 'Contracted' | 'Unrentable';
   createdAt: string;
   updatedAt: string;
-  mall?: { id: string; name: string; code: string; hasFloors?: boolean };
+  property?: { id: string; name: string; code: string; hasFloors?: boolean };
   floor?: { id: string; name: string; floorNumber: number } | null;
 }
 
@@ -63,11 +63,11 @@ export const UNIT_STATUSES = ['Available', 'Negotiation', 'Hold', 'Contracted', 
 export const INSURANCE_TYPES = ['fixed_amount', 'percentage_of_rent'] as const;
 
 export const STATUS_COLORS: Record<string, string> = {
-  Available: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-  Negotiation: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-  Hold: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
-  Contracted: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-  Unrentable: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+  Available:   'sam-status-Available',
+  Negotiation: 'sam-status-Negotiation',
+  Hold:        'sam-status-Hold',
+  Contracted:  'sam-status-Contracted',
+  Unrentable:  'sam-status-Unrentable',
 };
 
 // Sprint 2 — Leads
@@ -75,12 +75,12 @@ export type LeadStatus = 'new' | 'follow_up' | 'quotation' | 'preliminary_reserv
 export const LEAD_STATUSES: LeadStatus[] = ['new', 'follow_up', 'quotation', 'preliminary_reservation', 'contracted', 'rejected'];
 
 export const LEAD_STATUS_COLORS: Record<string, string> = {
-  new: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400',
-  follow_up: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-  quotation: 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400',
-  preliminary_reservation: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-  contracted: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-  rejected: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+  new:                     'sam-status-new',
+  follow_up:               'sam-status-follow_up',
+  quotation:               'sam-status-quotation',
+  preliminary_reservation: 'sam-status-preliminary_reservation',
+  contracted:              'sam-status-contracted',
+  rejected:                'sam-status-rejected',
 };
 
 export interface Lead {
@@ -116,10 +116,10 @@ export type ReservationStatus = 'active' | 'expired' | 'cancelled' | 'converted'
 export const RESERVATION_STATUSES: ReservationStatus[] = ['active', 'expired', 'cancelled', 'converted'];
 
 export const RESERVATION_STATUS_COLORS: Record<string, string> = {
-  active: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-  expired: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
-  cancelled: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-  converted: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
+  active:    'sam-status-active',
+  expired:   'sam-status-expired',
+  cancelled: 'sam-status-cancelled',
+  converted: 'sam-status-converted',
 };
 
 export interface Reservation {
@@ -154,8 +154,8 @@ export type ClientType = 'individual' | 'company';
 export const CLIENT_TYPES: ClientType[] = ['individual', 'company'];
 
 export const CLIENT_TYPE_COLORS: Record<string, string> = {
-  individual: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400',
-  company: 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400',
+  individual: 'sam-type-individual',
+  company:    'sam-type-company',
 };
 
 export interface Client {
@@ -179,11 +179,11 @@ export type ContractStatus = 'draft' | 'pending_approval' | 'approved' | 'active
 export const CONTRACT_STATUSES: ContractStatus[] = ['draft', 'pending_approval', 'approved', 'active', 'cancelled'];
 
 export const CONTRACT_STATUS_COLORS: Record<string, string> = {
-  draft: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-  pending_approval: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400',
-  approved: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-  active: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-  cancelled: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+  draft:            'sam-status-draft',
+  pending_approval: 'sam-status-pending_approval',
+  approved:         'sam-status-approved',
+  active:           'sam-status-active-contract',
+  cancelled:        'sam-status-cancelled-contract',
 };
 
 export interface ContractUnit {
@@ -312,17 +312,17 @@ export interface Approval {
 }
 
 export const PAYMENT_SCHEDULE_STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
-  partially_paid: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-  paid: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+  pending:       'sam-status-payment-pending',
+  partially_paid: 'sam-status-payment-partially_paid',
+  paid:          'sam-status-payment-paid',
 };
 
 export const APPROVAL_STATUS_COLORS: Record<string, string> = {
-  waiting: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
-  pending: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400',
-  approved: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-  rejected: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-  returned_for_edit: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+  waiting:          'sam-status-expired',
+  pending:          'sam-status-pending',
+  approved:         'sam-status-approved-approval',
+  rejected:         'sam-status-rejected-approval',
+  returned_for_edit: 'sam-status-returned',
 };
 
 export const APPROVAL_STAGE_LABELS: Record<string, string> = {
@@ -347,21 +347,21 @@ export interface FloorPlanUnitMapping {
     unitNumber: string;
     status: string;
     internalArea: number;
-    mall?: { id: string; name: string; code: string };
+    property?: { id: string; name: string; code: string };
     floor?: { id: string; name: string; floorNumber: number };
   };
 }
 
 export interface FloorPlan {
   id: string;
-  mallId: string;
+  propertyId: string;
   floorId: string | null;
   fileUrl: string;
   version: number;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  mall?: { id: string; name: string; code: string };
+  property?: { id: string; name: string; code: string };
   floor?: { id: string; name: string; floorNumber: number };
   mappings?: FloorPlanUnitMapping[];
 }

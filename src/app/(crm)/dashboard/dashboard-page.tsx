@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import {
   Building2,
-  LayoutGrid,
+  MapPin,
   Users,
   UserCheck,
   FileText,
@@ -20,11 +20,18 @@ import {
   RefreshCw,
   ClipboardCheck,
 } from 'lucide-react';
+import { PageHeader, PrimaryKpiCard, KpiCard, StatusBadge, EmptyState } from '@/components/sam';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ── Types ──────────────────────────────────────────────────────────────────────
+
+interface Property {
+  id: string;
+  name: string;
+  code: string;
+}
 
 interface DashboardSummary {
-  mallCount: number;
+  propertyCount: number;
   unitCount: number;
   leadCount: number;
   activeLeadCount: number;
@@ -63,33 +70,30 @@ interface PendingApproval {
   createdAt: string;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ── Helpers ────────────────────────────────────────────────────────────────────
 
-const formatCurrency = (value: number) =>
+const fmtCurrency = (value: number) =>
   value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
-const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString();
+const fmtDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-const STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
-  partially_paid: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-};
+const OCCUPANCY_CONFIG = [
+  { key: 'availableUnits',   label: 'Available',   statusKey: 'Available' },
+  { key: 'negotiationUnits', label: 'Negotiation', statusKey: 'Negotiation' },
+  { key: 'holdUnits',        label: 'Hold',        statusKey: 'Hold' },
+  { key: 'contractedUnits',  label: 'Contracted',  statusKey: 'Contracted' },
+  { key: 'unrentableUnits',  label: 'Unrentable',  statusKey: 'Unrentable' },
+];
 
-const STAGE_COLORS: Record<string, string> = {
-  sales_manager: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
-  finance: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
-  management_admin: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-};
-
-const STAGE_LABELS: Record<string, string> = {
-  sales_manager: 'Sales Manager',
-  finance: 'Finance',
-  management_admin: 'Management',
-};
-
-// ─── Component ────────────────────────────────────────────────────────────────
+// ── Component ──────────────────────────────────────────────────────────────────
 
 export function DashboardPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const propertyId = searchParams.get('propertyId') || '';
+
+  const [properties, setProperties] = useState<Property[]>([]);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [occupancy, setOccupancy] = useState<OccupancyData | null>(null);
   const [upcomingDues, setUpcomingDues] = useState<UpcomingDue[]>([]);
@@ -97,318 +101,378 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // ─── Data Fetching ──────────────────────────────────────────────────────────
+  const fetchProperties = useCallback(async () => {
+    try {
+      const data = await apiFetch<Property[]>('/properties');
+      setProperties(data);
+    } catch {
+      // Silently fail — property selector is optional
+    }
+  }, []);
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      const params = propertyId ? `?propertyId=${propertyId}` : '';
       const [summaryData, occupancyData, duesData, approvalsData] = await Promise.allSettled([
-        apiFetch<DashboardSummary>('/dashboard/summary'),
-        apiFetch<OccupancyData>('/dashboard/occupancy'),
-        apiFetch<UpcomingDue[]>('/dashboard/upcoming-dues?days=30'),
-        apiFetch<PendingApproval[]>('/dashboard/pending-approvals'),
+        apiFetch<DashboardSummary>(`/dashboard/summary${params}`),
+        apiFetch<OccupancyData>(`/dashboard/occupancy${params}`),
+        apiFetch<UpcomingDue[]>(`/dashboard/upcoming-dues?days=30${params ? `&propertyId=${propertyId}` : ''}`),
+        apiFetch<PendingApproval[]>(`/dashboard/pending-approvals${params}`),
       ]);
-
       if (summaryData.status === 'fulfilled') setSummary(summaryData.value);
       if (occupancyData.status === 'fulfilled') setOccupancy(occupancyData.value);
       if (duesData.status === 'fulfilled') setUpcomingDues(duesData.value);
       if (approvalsData.status === 'fulfilled') setPendingApprovals(approvalsData.value);
-
-      // Set error only if all calls failed
       const allFailed =
         summaryData.status === 'rejected' &&
         occupancyData.status === 'rejected' &&
         duesData.status === 'rejected' &&
         approvalsData.status === 'rejected';
-      if (allFailed) {
-        setError('Failed to load dashboard data');
-      }
+      if (allFailed) setError('Failed to load dashboard data');
     } catch {
       setError('Failed to load dashboard data');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [propertyId]);
 
-  useEffect(() => {
-    fetchDashboard();
-  }, [fetchDashboard]);
+  useEffect(() => { fetchProperties(); }, [fetchProperties]);
+  useEffect(() => { fetchDashboard(); }, [fetchDashboard]);
 
-  // ─── KPI Cards Config ──────────────────────────────────────────────────────
+  const handlePropertyChange = (value: string) => {
+    if (value === 'all') {
+      router.push('/dashboard');
+    } else {
+      router.push(`/dashboard?propertyId=${value}`);
+    }
+  };
 
-  const kpiCards = summary
-    ? [
-        { label: 'Mall Count', value: summary.mallCount.toLocaleString(), icon: Building2, color: 'text-sky-600' },
-        { label: 'Unit Count', value: summary.unitCount.toLocaleString(), icon: LayoutGrid, color: 'text-violet-600' },
-        { label: 'Active Leads', value: summary.activeLeadCount.toLocaleString(), icon: Users, color: 'text-emerald-600' },
-        { label: 'Clients', value: summary.clientCount.toLocaleString(), icon: UserCheck, color: 'text-teal-600' },
-        { label: 'Active Contracts', value: summary.activeContractCount.toLocaleString(), icon: FileText, color: 'text-amber-600' },
-        { label: 'Pending Approvals', value: summary.pendingApprovalCount.toLocaleString(), icon: Clock, color: 'text-rose-600' },
-        { label: 'Total Contract Value', value: `${formatCurrency(summary.totalContractValue)}`, icon: DollarSign, color: 'text-emerald-700' },
-      ]
-    : [];
-
-  // ─── Occupancy Config ──────────────────────────────────────────────────────
-
-  const occupancyCards = occupancy
-    ? [
-        { label: 'Available', value: occupancy.availableUnits, color: 'bg-green-500' },
-        { label: 'Negotiation', value: occupancy.negotiationUnits, color: 'bg-yellow-500' },
-        { label: 'Hold', value: occupancy.holdUnits, color: 'bg-amber-500' },
-        { label: 'Contracted', value: occupancy.contractedUnits, color: 'bg-blue-500' },
-        { label: 'Unrentable', value: occupancy.unrentableUnits, color: 'bg-gray-500' },
-      ]
-    : [];
-
-  const occupancyRate =
-    occupancy && occupancy.totalUnits > 0
-      ? Math.round(occupancy.occupancyRate)
-      : 0;
-
-  // ─── Render ─────────────────────────────────────────────────────────────────
+  const occupancyRate = occupancy && occupancy.totalUnits > 0
+    ? Math.round(occupancy.occupancyRate)
+    : 0;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Dashboard</h2>
-          <p className="text-muted-foreground">Overview of your mall operations</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={fetchDashboard} disabled={loading}>
-          <RefreshCw className={cn('w-4 h-4 mr-1', loading && 'animate-spin')} />
-          Refresh
-        </Button>
-      </div>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {!loading && summary ? 'Dashboard data loaded' : ''}
+      </span>
+      <PageHeader
+        title="Operations Dashboard"
+        description="Portfolio overview and operational status"
+        badge="UAT"
+        actions={
+          <div className="flex items-center gap-2">
+            <Select value={propertyId || 'all'} onValueChange={handlePropertyChange}>
+              <SelectTrigger className="w-[200px] text-[12px]" style={{ borderColor: 'var(--sam-border)' }}>
+                <SelectValue placeholder="All Properties" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Properties</SelectItem>
+                {properties.map((property) => (
+                  <SelectItem key={property.id} value={property.id}>
+                    {property.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchDashboard}
+              disabled={loading}
+              className="text-[12px] font-medium gap-1.5"
+              style={{ borderColor: 'var(--sam-border)', color: 'var(--sam-text-muted)' }}
+            >
+              <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
+              Refresh
+            </Button>
+          </div>
+        }
+      />
 
+      {/* Error state */}
       {error && !loading && (
-        <Card className="border-destructive/50 bg-destructive/5">
-          <CardContent className="flex items-center gap-3 py-4">
-            <AlertCircle className="w-5 h-5 text-destructive shrink-0" />
-            <p className="text-sm text-destructive">{error}</p>
-          </CardContent>
-        </Card>
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-[10px] border px-4 py-3 sam-state-error"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" style={{ color: '#991B1B' }} />
+          <p className="text-[13px]">{error}</p>
+        </div>
       )}
 
-      {/* ─── Summary KPI Cards ────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        {loading
-          ? Array.from({ length: 7 }).map((_, i) => (
-              <Card key={i}>
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-9 w-9 rounded-lg" />
-                    <div className="flex-1 space-y-2">
-                      <Skeleton className="h-3 w-20" />
-                      <Skeleton className="h-5 w-16" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
-          : kpiCards.map((kpi) => (
-              <Card key={kpi.label}>
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className={cn('p-2 rounded-lg bg-muted/60', kpi.color)}>
-                      <kpi.icon className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-muted-foreground truncate">{kpi.label}</p>
-                      <p className="text-lg font-semibold truncate">{kpi.value}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-      </div>
+      {/* ── KPI Grid ─────────────────────────────────────────────────────── */}
+      {loading ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          {Array.from({ length: 9 }).map((_, i) => (
+            <div key={i} className="sam-panel p-4">
+              <Skeleton className="h-4 w-20 mb-2" />
+              <Skeleton className="h-6 w-16" />
+            </div>
+          ))}
+        </div>
+      ) : summary ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-9 gap-3">
+          {/* Primary KPI — spans 2 cols on larger screens */}
+          <div className="col-span-2 md:col-span-3 lg:col-span-3">
+            <PrimaryKpiCard
+              label="Total Contract Value"
+              value={`${fmtCurrency(summary.totalContractValue)}`}
+              subLabel={`${summary.activeContractCount} active ${summary.activeContractCount === 1 ? 'contract' : 'contracts'}`}
+              className="h-full"
+            />
+          </div>
+          {/* Supporting KPIs */}
+          <KpiCard label="Properties"             value={summary.propertyCount.toLocaleString()}         icon={Building2}  />
+          <KpiCard label="Units"             value={summary.unitCount.toLocaleString()}          icon={MapPin}     />
+          <KpiCard label="Total Leads"       value={summary.leadCount.toLocaleString()}          icon={Users}      />
+          <KpiCard label="Active Leads"      value={summary.activeLeadCount.toLocaleString()}    icon={Users}      />
+          <KpiCard label="Clients"           value={summary.clientCount.toLocaleString()}        icon={UserCheck}  />
+          <KpiCard label="Contracts"         value={summary.contractCount.toLocaleString()}      icon={FileText}   />
+          <KpiCard label="Pending Approvals" value={summary.pendingApprovalCount.toLocaleString()} icon={Clock}   />
+        </div>
+      ) : null}
 
-      {/* ─── Occupancy Section ────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Unit Occupancy</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      {/* ── Unit Occupancy ────────────────────────────────────────────────── */}
+      <div
+        className="sam-panel"
+        style={{ backgroundColor: 'var(--sam-surface)' }}
+      >
+        {/* Panel header */}
+        <div
+          className="flex items-center justify-between px-5 py-4 border-b"
+          style={{ borderColor: 'var(--sam-divider)' }}
+        >
+          <div>
+            <h2
+              className="text-[14px] font-semibold"
+              style={{ color: 'var(--sam-text-strong)' }}
+            >
+              Unit Occupancy
+            </h2>
+            {occupancy && !loading && (
+              <p className="text-[12px] mt-0.5" style={{ color: 'var(--sam-text-muted)' }}>
+                {occupancy.contractedUnits} of {occupancy.totalUnits} units contracted
+              </p>
+            )}
+          </div>
+          {occupancy && !loading && (
+            <span
+              className="text-[22px] font-semibold tabular-nums"
+              style={{ color: 'var(--sam-text-strong)', letterSpacing: '-0.01em' }}
+            >
+              {occupancyRate}%
+            </span>
+          )}
+        </div>
+
+        <div className="px-5 py-4 space-y-4">
           {loading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-4 w-full" />
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            <div className="space-y-3">
+              <Skeleton className="h-3 w-full rounded-full" />
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-20 w-full rounded-lg" />
+                  <Skeleton key={i} className="h-14 rounded-[10px]" />
                 ))}
               </div>
             </div>
           ) : occupancy ? (
             <>
-              {/* Occupancy rate bar */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Occupancy Rate</span>
-                  <span className="font-semibold">{occupancyRate}%</span>
-                </div>
-                <div className="h-3 w-full bg-muted rounded-full overflow-hidden">
+              {/* Progress bar */}
+              <div>
+                <div
+                  role="progressbar"
+                  aria-valuenow={occupancyRate}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Unit occupancy rate"
+                  className="h-2 w-full rounded-full overflow-hidden"
+                  style={{ backgroundColor: 'var(--sam-surface-muted)' }}
+                >
                   <div
-                    className="h-full bg-blue-500 rounded-full transition-all duration-500"
-                    style={{ width: `${occupancyRate}%` }}
+                    className="h-full rounded-full"
+                    style={{
+                      width: '100%',
+                      backgroundColor: 'var(--sam-advisory)',
+                      transform: `scaleX(${occupancyRate / 100})`,
+                      transformOrigin: 'left center',
+                      transition: 'transform 250ms ease',
+                    }}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {occupancy.contractedUnits} of {occupancy.totalUnits} units contracted
-                </p>
               </div>
 
-              {/* Status cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-                {occupancyCards.map((item) => (
-                  <div
-                    key={item.label}
-                    className="flex flex-col items-center gap-2 p-4 rounded-lg border bg-card"
-                  >
-                    <div className={cn('w-3 h-3 rounded-full', item.color)} />
-                    <span className="text-2xl font-bold">{item.value}</span>
-                    <span className="text-xs text-muted-foreground">{item.label}</span>
-                  </div>
-                ))}
+              {/* Status tiles */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                {OCCUPANCY_CONFIG.map((cfg) => {
+                  const count = occupancy[cfg.key as keyof OccupancyData] as number;
+                  const pct = occupancy.totalUnits > 0
+                    ? Math.round((count / occupancy.totalUnits) * 100)
+                    : 0;
+                  return (
+                    <div
+                      key={cfg.key}
+                      className={`flex items-center gap-2.5 px-3 py-2.5 rounded-[10px] border sam-status-${cfg.statusKey}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`w-2 h-2 rounded-full shrink-0 sam-dot-${cfg.statusKey}`}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[18px] font-semibold tabular-nums leading-tight">
+                          {count}
+                        </p>
+                        <p className="text-[10px] font-semibold truncate" style={{ opacity: 0.75 }}>
+                          {cfg.label} · {pct}%
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              No occupancy data available.
-            </p>
+            <EmptyState
+              icon={MapPin}
+              title="No occupancy data"
+              description="Occupancy data will appear once units are added to the system."
+            />
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      {/* ─── Bottom: Upcoming Dues & Pending Approvals ────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* ── Bottom panels ─────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Upcoming Dues */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Upcoming Dues</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {loading ? (
-              <div className="p-6 space-y-3">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            ) : upcomingDues.length === 0 ? (
-              <div className="py-12 text-center">
-                <DollarSign className="w-10 h-10 mx-auto mb-3 text-muted-foreground/40" />
-                <p className="text-sm text-muted-foreground">No upcoming dues</p>
-              </div>
-            ) : (
-              <div className="max-h-96 overflow-y-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-xs">Due Date</TableHead>
-                      <TableHead className="text-xs">Contract #</TableHead>
-                      <TableHead className="text-xs hidden sm:table-cell">Client</TableHead>
-                      <TableHead className="text-xs text-right">Amount</TableHead>
-                      <TableHead className="text-xs text-right hidden md:table-cell">Remaining</TableHead>
-                      <TableHead className="text-xs">Status</TableHead>
+        <div className="sam-panel overflow-hidden">
+          <div
+            className="flex items-center justify-between px-5 py-3.5 border-b"
+            style={{ borderColor: 'var(--sam-divider)', backgroundColor: 'var(--sam-surface-muted)' }}
+          >
+            <h2 className="text-[13px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>
+              Upcoming Dues
+            </h2>
+            <span className="text-[11px] font-medium" style={{ color: 'var(--sam-text-muted)' }}>
+              Next 30 days
+            </span>
+          </div>
+
+          {loading ? (
+            <div className="p-5 space-y-2.5">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-9 w-full" />
+              ))}
+            </div>
+          ) : upcomingDues.length === 0 ? (
+            <EmptyState
+              icon={DollarSign}
+              title="No upcoming dues"
+              description="No payment obligations due in the next 30 days."
+            />
+          ) : (
+            <div className="overflow-x-auto max-h-80 overflow-y-auto">
+              <Table className="sam-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Due Date</TableHead>
+                    <TableHead>Contract</TableHead>
+                    <TableHead className="hidden sm:table-cell">Client</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {upcomingDues.map((due, idx) => (
+                    <TableRow key={idx}>
+                      <TableCell className="text-[12px] whitespace-nowrap" style={{ color: 'var(--sam-text-body)' }}>
+                        {fmtDate(due.dueDate)}
+                      </TableCell>
+                      <TableCell className="font-mono text-[12px] font-medium" style={{ color: 'var(--sam-text-strong)' }}>
+                        {due.contractNumber}
+                      </TableCell>
+                      <TableCell className="text-[12px] hidden sm:table-cell" style={{ color: 'var(--sam-text-body)' }}>
+                        {due.clientName}
+                      </TableCell>
+                      <TableCell className="text-[12px] text-right font-mono tabular-nums" style={{ color: 'var(--sam-text-strong)' }}>
+                        {fmtCurrency(due.amount)}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={due.status} variant="payment" />
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {upcomingDues.map((due, idx) => (
-                      <TableRow key={idx}>
-                        <TableCell className="text-xs whitespace-nowrap">
-                          {formatDate(due.dueDate)}
-                        </TableCell>
-                        <TableCell className="text-xs font-mono font-medium">
-                          {due.contractNumber}
-                        </TableCell>
-                        <TableCell className="text-xs hidden sm:table-cell">
-                          {due.clientName}
-                        </TableCell>
-                        <TableCell className="text-xs text-right whitespace-nowrap">
-                          {formatCurrency(due.amount)}
-                        </TableCell>
-                        <TableCell className="text-xs text-right hidden md:table-cell whitespace-nowrap">
-                          {formatCurrency(due.remaining)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="secondary"
-                            className={cn(
-                              'text-xs',
-                              STATUS_COLORS[due.status] || ''
-                            )}
-                          >
-                            {due.status.replace(/_/g, ' ')}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </div>
 
         {/* Pending Approvals */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Pending Approvals</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {loading ? (
-              <div className="p-6 space-y-3">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            ) : pendingApprovals.length === 0 ? (
-              <div className="py-12 text-center">
-                <ClipboardCheck className="w-10 h-10 mx-auto mb-3 text-muted-foreground/40" />
-                <p className="text-sm text-muted-foreground">No pending approvals</p>
-              </div>
-            ) : (
-              <div className="max-h-96 overflow-y-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-xs">Contract #</TableHead>
-                      <TableHead className="text-xs hidden sm:table-cell">Client</TableHead>
-                      <TableHead className="text-xs">Stage</TableHead>
-                      <TableHead className="text-xs hidden md:table-cell">Created</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {pendingApprovals.map((appr, idx) => (
-                      <TableRow key={idx}>
-                        <TableCell className="text-xs font-mono font-medium">
-                          {appr.contractNumber}
-                        </TableCell>
-                        <TableCell className="text-xs hidden sm:table-cell">
-                          {appr.clientName}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="secondary"
-                            className={cn(
-                              'text-xs',
-                              STAGE_COLORS[appr.approvalStage] || ''
-                            )}
-                          >
-                            {STAGE_LABELS[appr.approvalStage] || appr.approvalStage}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-xs hidden md:table-cell whitespace-nowrap">
-                          {formatDate(appr.createdAt)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+        <div className="sam-panel overflow-hidden">
+          <div
+            className="flex items-center justify-between px-5 py-3.5 border-b"
+            style={{ borderColor: 'var(--sam-divider)', backgroundColor: 'var(--sam-surface-muted)' }}
+          >
+            <h2 className="text-[13px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>
+              Pending Approvals
+            </h2>
+            {pendingApprovals.length > 0 && !loading && (
+              <span
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold"
+                style={{ backgroundColor: 'var(--sam-gold)', color: 'var(--sam-ink-navy)' }}
+              >
+                {pendingApprovals.length}
+              </span>
             )}
-          </CardContent>
-        </Card>
+          </div>
+
+          {loading ? (
+            <div className="p-5 space-y-2.5">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-9 w-full" />
+              ))}
+            </div>
+          ) : pendingApprovals.length === 0 ? (
+            <EmptyState
+              icon={ClipboardCheck}
+              title="All approvals processed"
+              description="No contracts are waiting for approval action."
+            />
+          ) : (
+            <div className="overflow-x-auto max-h-80 overflow-y-auto">
+              <Table className="sam-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Contract</TableHead>
+                    <TableHead className="hidden sm:table-cell">Client</TableHead>
+                    <TableHead>Stage</TableHead>
+                    <TableHead className="hidden md:table-cell">Created</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pendingApprovals.map((appr, idx) => (
+                    <TableRow key={idx}>
+                      <TableCell className="font-mono text-[12px] font-medium" style={{ color: 'var(--sam-text-strong)' }}>
+                        {appr.contractNumber}
+                      </TableCell>
+                      <TableCell className="text-[12px] hidden sm:table-cell" style={{ color: 'var(--sam-text-body)' }}>
+                        {appr.clientName}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={appr.approvalStage} variant="stage" />
+                      </TableCell>
+                      <TableCell className="text-[12px] hidden md:table-cell whitespace-nowrap" style={{ color: 'var(--sam-text-muted)' }}>
+                        {fmtDate(appr.createdAt)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

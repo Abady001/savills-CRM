@@ -7,7 +7,6 @@ import { useAuthStore } from '@/stores/auth';
 import type { Reservation, ReservationUnit, Lead, Unit, ReservationStatus } from '@/types';
 import { RESERVATION_STATUSES, RESERVATION_STATUS_COLORS } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +26,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { FloorPlanUnitSelector } from '@/components/floor-plan-unit-selector';
+import { PageHeader, StatusBadge, EmptyState } from '@/components/sam';
 
 interface ReservationForm {
   leadId: string;
@@ -119,8 +119,7 @@ export function ReservationsPage() {
   }
 
   function openDetail(reservation: Reservation) {
-    setSelectedReservation(reservation);
-    setDetailOpen(true);
+    router.push(`/reservations/${reservation.id}`);
   }
 
   function openCancel(reservation: Reservation) {
@@ -216,7 +215,7 @@ export function ReservationsPage() {
         (u) =>
           u.unitCode.toLowerCase().includes(unitSearch.toLowerCase()) ||
           u.unitName.toLowerCase().includes(unitSearch.toLowerCase()) ||
-          u.mall?.name.toLowerCase().includes(unitSearch.toLowerCase()),
+          u.property?.name.toLowerCase().includes(unitSearch.toLowerCase()),
       )
     : units;
 
@@ -227,25 +226,25 @@ export function ReservationsPage() {
   const isFormOpen = createOpen || editOpen;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Reservations</h2>
-          <p className="text-muted-foreground">Manage unit hold reservations for leads</p>
-        </div>
-        {canManage && (
-          <Button onClick={openCreate}>
-            <Plus className="w-4 h-4 mr-2" />
+    <div className="space-y-5">
+      <PageHeader
+        title="Reservations"
+        description="Unit hold reservations linked to active leads"
+        actions={canManage ? (
+          <Button
+            onClick={openCreate}
+            className="text-[12px] font-medium gap-1.5"
+            style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}
+          >
+            <Plus className="w-3.5 h-3.5" />
             Add Reservation
           </Button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-3">
+      <div className="sam-panel p-3">
+        <div className="flex flex-col sm:flex-row gap-2.5">
             <Select value={filterStatus || '__all__'} onValueChange={(v) => setFilterStatus(v === '__all__' ? '' : v)}>
               <SelectTrigger className="w-full sm:w-48">
                 <SelectValue placeholder="All Statuses" />
@@ -258,34 +257,30 @@ export function ReservationsPage() {
               </SelectContent>
             </Select>
             {hasFilters && (
-              <Button variant="ghost" size="icon" onClick={() => setFilterStatus('')}>
+              <Button variant="ghost" size="icon" aria-label="Clear status filter" onClick={() => setFilterStatus('')}>
                 <X className="w-4 h-4" />
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Reservations Table */}
-      <Card>
-        <CardContent className="p-0">
+      <div className="sam-panel overflow-hidden">
           {loading ? (
-            <div className="p-6 space-y-3">
+            <div className="p-5 space-y-2.5">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
+                <Skeleton key={i} className="h-11 w-full" />
               ))}
             </div>
           ) : reservations.length === 0 ? (
-            <div className="py-12 text-center">
-              <CalendarOff className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-              <h3 className="font-semibold text-lg mb-1">No reservations found</h3>
-              <p className="text-sm text-muted-foreground">
-                {hasFilters ? 'Try adjusting your filters' : 'Get started by adding the first reservation'}
-              </p>
-            </div>
+            <EmptyState
+              icon={CalendarOff}
+              title="No reservations found"
+              description={hasFilters ? 'Try adjusting your filters.' : 'Get started by adding the first reservation.'}
+            />
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="sam-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Reservation #</TableHead>
@@ -313,50 +308,43 @@ export function ReservationsPage() {
                           <span className="text-muted-foreground">No lead</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-sm">
-                        <div className="text-xs">
+                      <TableCell>
+                        <div className="text-[11px]" style={{ color: 'var(--sam-text-body)' }}>
                           <span>{formatDate(reservation.startDate)}</span>
-                          <span className="text-muted-foreground mx-1">&rarr;</span>
+                          <span className="mx-1" style={{ color: 'var(--sam-text-muted)' }}>→</span>
                           <span>{formatDate(reservation.holdUntil)}</span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={`text-xs ${RESERVATION_STATUS_COLORS[reservation.status] || ''}`}
-                        >
-                          {reservation.status}
-                        </Badge>
+                        <StatusBadge status={reservation.status} variant="reservation" />
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className="text-xs">
+                        <span className="text-[12px] tabular-nums font-medium" style={{ color: 'var(--sam-text-body)' }}>
                           {reservation._count?.units || reservation.units?.length || 0} unit(s)
-                        </Badge>
+                        </span>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell text-sm">
-                        <div>
-                          <p className="text-sm">{reservation.creator?.name || 'Unknown'}</p>
-                          <p className="text-xs text-muted-foreground">{reservation.creator?.email}</p>
-                        </div>
+                      <TableCell className="hidden md:table-cell">
+                        <p className="text-[12px]" style={{ color: 'var(--sam-text-body)' }}>{reservation.creator?.name || 'Unknown'}</p>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openDetail(reservation)}>
-                            <Eye className="w-3.5 h-3.5" />
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`View reservation ${reservation.reservationNumber}`} onClick={() => openDetail(reservation)}>
+                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           </Button>
                           {canManage && (
                             <>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(reservation)}>
-                                <Pencil className="w-3.5 h-3.5" />
+                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit reservation ${reservation.reservationNumber}`} onClick={() => openEdit(reservation)}>
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                               </Button>
                               {reservation.status === 'active' && (
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 text-destructive"
+                                  className="h-9 w-9 text-destructive"
+                                  aria-label={`Cancel reservation ${reservation.reservationNumber}`}
                                   onClick={() => openCancel(reservation)}
                                 >
-                                  <CalendarOff className="w-3.5 h-3.5" />
+                                  <CalendarOff className="w-3.5 h-3.5" aria-hidden="true" />
                                 </Button>
                               )}
                             </>
@@ -369,8 +357,7 @@ export function ReservationsPage() {
               </Table>
             </div>
           )}
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Reservation Detail Drawer */}
       <Drawer open={detailOpen} onOpenChange={setDetailOpen}>
@@ -459,7 +446,7 @@ export function ReservationsPage() {
                               </p>
                               <p className="text-xs text-muted-foreground">
                                 {ru.unit?.unitName}
-                                {ru.unit?.mall?.name ? ` · ${ru.unit.mall.name}` : ''}
+                                {ru.unit?.property?.name ? ` · ${ru.unit.property.name}` : ''}
                               </p>
                             </div>
                           </div>
@@ -600,7 +587,7 @@ export function ReservationsPage() {
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
-                      placeholder="Search by code, name, or mall..."
+                      placeholder="Search by code, name, or property..."
                       value={unitSearch}
                       onChange={(e) => setUnitSearch(e.target.value)}
                       className="pl-9"
@@ -625,7 +612,7 @@ export function ReservationsPage() {
                             <p className="text-sm font-medium font-mono">{unit.unitCode}</p>
                             <p className="text-xs text-muted-foreground truncate">
                               {unit.unitName}
-                              {unit.mall?.name ? ` · ${unit.mall.name}` : ''}
+                              {unit.property?.name ? ` · ${unit.property.name}` : ''}
                             </p>
                           </div>
                           <Badge variant="outline" className="text-xs shrink-0">

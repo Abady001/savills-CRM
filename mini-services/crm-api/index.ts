@@ -20,7 +20,7 @@ async function bootstrap() {
   app.use('/uploads', express.static(join(__dirname, 'uploads')));
 
   // Global prefix
-  // No global prefix - endpoints are /auth/*, /malls/*, /units/*, etc.
+  // No global prefix - endpoints are /auth/*, /properties/*, /units/*, etc.
 
   // CORS
   app.enableCors({
@@ -46,7 +46,7 @@ async function bootstrap() {
 
   await app.listen(PORT);
 
-  logger.log(`🚀 Mall CRM API running on http://localhost:${PORT}`);
+  logger.log(`🚀 Property CRM API running on http://localhost:${PORT}`);
   logger.log(`📖 API docs: http://localhost:${PORT}/auth/login`);
 }
 

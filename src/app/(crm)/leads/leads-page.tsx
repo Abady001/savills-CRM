@@ -4,13 +4,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth';
-import type { Lead, LeadStatus, User, Mall, Unit } from '@/types';
-import { LEAD_STATUSES, LEAD_STATUS_COLORS, STATUS_COLORS } from '@/types';
+import type { Lead, LeadStatus, User, Property, Unit } from '@/types';
+import { LEAD_STATUSES } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,6 +23,7 @@ import {
   Eye, X, Phone, Mail,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { PageHeader, StatusBadge, EmptyState } from '@/components/sam';
 
 const STATUS_LABELS: Record<string, string> = {
   new: 'New',
@@ -200,25 +199,25 @@ export function LeadsPage() {
   const hasFilters = search || filterStatus || filterAssignedTo;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Leads</h2>
-          <p className="text-muted-foreground">Track and manage potential tenants</p>
-        </div>
-        {canManage && (
-          <Button onClick={openCreate}>
-            <Plus className="w-4 h-4 mr-2" />
+    <div className="space-y-5">
+      <PageHeader
+        title="Leads"
+        description="Potential tenant pipeline and lead management"
+        actions={canManage ? (
+          <Button
+            onClick={openCreate}
+            className="text-[12px] font-medium gap-1.5"
+            style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}
+          >
+            <Plus className="w-3.5 h-3.5" />
             Add Lead
           </Button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-3">
+      <div className="sam-panel p-3">
+        <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -251,34 +250,30 @@ export function LeadsPage() {
               </SelectContent>
             </Select>
             {hasFilters && (
-              <Button variant="ghost" size="icon" onClick={() => { setSearch(''); setFilterStatus(''); setFilterAssignedTo(''); }}>
-                <X className="w-4 h-4" />
+              <Button variant="ghost" size="icon" aria-label="Clear all filters" onClick={() => { setSearch(''); setFilterStatus(''); setFilterAssignedTo(''); }}>
+                <X className="w-4 h-4" aria-hidden="true" />
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Leads Table */}
-      <Card>
-        <CardContent className="p-0">
+      <div className="sam-panel overflow-hidden">
           {loading ? (
-            <div className="p-6 space-y-3">
+            <div className="p-5 space-y-2.5">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
+                <Skeleton key={i} className="h-11 w-full" />
               ))}
             </div>
           ) : filteredLeads.length === 0 ? (
-            <div className="py-12 text-center">
-              <Users className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-              <h3 className="font-semibold text-lg mb-1">No leads found</h3>
-              <p className="text-sm text-muted-foreground">
-                {hasFilters || search ? 'Try adjusting your filters' : 'Get started by adding the first lead'}
-              </p>
-            </div>
+            <EmptyState
+              icon={Users}
+              title="No leads found"
+              description={hasFilters || search ? 'Try adjusting your filters.' : 'Get started by adding the first lead.'}
+            />
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="sam-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
@@ -294,50 +289,48 @@ export function LeadsPage() {
                   {filteredLeads.map((lead) => (
                     <TableRow key={lead.id}>
                       <TableCell>
-                        <p className="font-medium text-sm">{lead.name}</p>
+                        <p className="font-medium text-[13px]" style={{ color: 'var(--sam-text-strong)' }}>{lead.name}</p>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1.5 text-sm">
-                          <Phone className="w-3 h-3 text-muted-foreground" />
+                        <div className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--sam-text-body)' }}>
+                          <Phone className="w-3 h-3" style={{ color: 'var(--sam-text-muted)' }} />
                           {lead.phone}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell text-sm">
+                      <TableCell className="hidden md:table-cell text-[12px]" style={{ color: 'var(--sam-text-body)' }}>
                         {lead.email ? (
                           <div className="flex items-center gap-1.5">
-                            <Mail className="w-3 h-3 text-muted-foreground" />
+                            <Mail className="w-3 h-3" style={{ color: 'var(--sam-text-muted)' }} />
                             {lead.email}
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">-</span>
+                          <span style={{ color: 'var(--sam-text-muted)' }}>—</span>
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={`text-xs ${LEAD_STATUS_COLORS[lead.status] || ''}`}>
-                          {STATUS_LABELS[lead.status] || lead.status}
-                        </Badge>
+                        <StatusBadge status={lead.status} variant="lead" />
                       </TableCell>
                       <TableCell className="hidden md:table-cell text-sm">
                         {lead.assignedToUser?.name || (
                           <span className="text-muted-foreground">Unassigned</span>
                         )}
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
+                      <TableCell className="hidden lg:table-cell text-[12px]" style={{ color: 'var(--sam-text-muted)' }}>
                         {new Date(lead.createdAt).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openDetail(lead)}>
-                            <Eye className="w-3.5 h-3.5" />
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`View lead ${lead.name}`} onClick={() => openDetail(lead)}>
+                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           </Button>
                           {canManage && (
                             <>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(lead)}>
-                                <Pencil className="w-3.5 h-3.5" />
+                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit lead ${lead.name}`} onClick={() => openEdit(lead)}>
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                               </Button>
                               {isAdmin && (
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => openDelete(lead)}>
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive" aria-label={`Delete lead ${lead.name}`} onClick={() => openDelete(lead)}>
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                 </Button>
                               )}
                             </>
@@ -350,8 +343,7 @@ export function LeadsPage() {
               </Table>
             </div>
           )}
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Lead Detail Drawer */}
       <Drawer open={detailOpen} onOpenChange={setDetailOpen}>
@@ -359,9 +351,7 @@ export function LeadsPage() {
           <DrawerHeader className="text-left">
             <DrawerTitle>{selectedLead?.name}</DrawerTitle>
             <DrawerDescription>
-              <Badge variant="outline" className={`text-xs ${selectedLead ? LEAD_STATUS_COLORS[selectedLead.status] || '' : ''}`}>
-                {selectedLead ? (STATUS_LABELS[selectedLead.status] || selectedLead.status) : ''}
-              </Badge>
+              {selectedLead && <StatusBadge status={selectedLead.status} variant="lead" />}
             </DrawerDescription>
           </DrawerHeader>
           <ScrollArea className="px-4 pb-6 max-h-[60vh]">

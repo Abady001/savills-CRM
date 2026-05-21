@@ -1,6 +1,6 @@
-# Mall CRM — Contract Management System
+# Property CRM — Contract Management System
 
-A comprehensive mall retail space management system covering inventory, sales CRM, leasing, contracts, payment tracking, approval workflows, floor plans, and dashboards.
+A comprehensive property retail space management system covering inventory, sales CRM, leasing, contracts, payment tracking, approval workflows, floor plans, and dashboards.
 
 ## Current Status
 - **Milestone:** MVP ready for UAT
@@ -18,7 +18,7 @@ A comprehensive mall retail space management system covering inventory, sales CR
 | State | Zustand (client) |
 
 ## Core Modules
-- Inventory: Malls, Floors, Units
+- Inventory: Properties, Floors, Units
 - Sales CRM: Leads, Unit Interests, Reservations
 - Leasing: Clients, Contracts, Pricing Engine
 - Finance: Payment Schedules, Approval Workflow

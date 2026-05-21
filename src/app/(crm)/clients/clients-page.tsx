@@ -5,12 +5,10 @@ import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth';
 import type { Client, ClientType } from '@/types';
-import { CLIENT_TYPES, CLIENT_TYPE_COLORS } from '@/types';
+import { CLIENT_TYPES } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,6 +23,7 @@ import {
   Eye, X, Phone, Mail, MapPin, FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { PageHeader, StatusBadge, EmptyState } from '@/components/sam';
 
 const CLIENT_TYPE_LABELS: Record<string, string> = {
   individual: 'Individual',
@@ -185,25 +184,25 @@ export function ClientsPage() {
   const hasFilters = search || filterClientType;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Clients</h2>
-          <p className="text-muted-foreground">Manage tenants and their contracts</p>
-        </div>
-        {canManage && (
-          <Button onClick={openCreate}>
-            <Plus className="w-4 h-4 mr-2" />
+    <div className="space-y-5">
+      <PageHeader
+        title="Clients"
+        description="Tenant registry and contract relationships"
+        actions={canManage ? (
+          <Button
+            onClick={openCreate}
+            className="text-[12px] font-medium gap-1.5"
+            style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}
+          >
+            <Plus className="w-3.5 h-3.5" />
             Add Client
           </Button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-3">
+      <div className="sam-panel p-3">
+        <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -225,34 +224,30 @@ export function ClientsPage() {
               </SelectContent>
             </Select>
             {hasFilters && (
-              <Button variant="ghost" size="icon" onClick={() => { setSearch(''); setFilterClientType(''); }}>
+              <Button variant="ghost" size="icon" aria-label="Clear all filters" onClick={() => { setSearch(''); setFilterClientType(''); }}>
                 <X className="w-4 h-4" />
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Clients Table */}
-      <Card>
-        <CardContent className="p-0">
+      <div className="sam-panel overflow-hidden">
           {loading ? (
-            <div className="p-6 space-y-3">
+            <div className="p-5 space-y-2.5">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
+                <Skeleton key={i} className="h-11 w-full" />
               ))}
             </div>
           ) : filteredClients.length === 0 ? (
-            <div className="py-12 text-center">
-              <Briefcase className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-              <h3 className="font-semibold text-lg mb-1">No clients found</h3>
-              <p className="text-sm text-muted-foreground">
-                {hasFilters || search ? 'Try adjusting your filters' : 'Get started by adding the first client'}
-              </p>
-            </div>
+            <EmptyState
+              icon={Briefcase}
+              title="No clients found"
+              description={hasFilters || search ? 'Try adjusting your filters.' : 'Get started by adding the first client.'}
+            />
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="sam-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
@@ -270,42 +265,40 @@ export function ClientsPage() {
                         <p className="font-medium text-sm">{client.name}</p>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1.5 text-sm">
-                          <Phone className="w-3 h-3 text-muted-foreground" />
+                        <div className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--sam-text-body)' }}>
+                          <Phone className="w-3 h-3" style={{ color: 'var(--sam-text-muted)' }} />
                           {client.phone}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell text-sm">
+                      <TableCell className="hidden sm:table-cell text-[12px]" style={{ color: 'var(--sam-text-body)' }}>
                         {client.email ? (
                           <div className="flex items-center gap-1.5">
-                            <Mail className="w-3 h-3 text-muted-foreground" />
+                            <Mail className="w-3 h-3" style={{ color: 'var(--sam-text-muted)' }} />
                             {client.email}
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">-</span>
+                          <span style={{ color: 'var(--sam-text-muted)' }}>—</span>
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={`text-xs ${CLIENT_TYPE_COLORS[client.clientType] || ''}`}>
-                          {CLIENT_TYPE_LABELS[client.clientType] || client.clientType}
-                        </Badge>
+                        <StatusBadge status={client.clientType} variant="client-type" />
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
+                      <TableCell className="hidden lg:table-cell text-[12px]" style={{ color: 'var(--sam-text-muted)' }}>
                         {new Date(client.createdAt).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openDetail(client)}>
-                            <Eye className="w-3.5 h-3.5" />
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`View client ${client.name}`} onClick={() => openDetail(client)}>
+                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           </Button>
                           {canManage && (
                             <>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(client)}>
-                                <Pencil className="w-3.5 h-3.5" />
+                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit client ${client.name}`} onClick={() => openEdit(client)}>
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                               </Button>
                               {isAdmin && (
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => openDelete(client)}>
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive" aria-label={`Delete client ${client.name}`} onClick={() => openDelete(client)}>
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                 </Button>
                               )}
                             </>
@@ -318,8 +311,7 @@ export function ClientsPage() {
               </Table>
             </div>
           )}
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Client Detail Drawer */}
       <Drawer open={detailOpen} onOpenChange={setDetailOpen}>
@@ -327,9 +319,7 @@ export function ClientsPage() {
           <DrawerHeader className="text-left">
             <DrawerTitle>{selectedClient?.name}</DrawerTitle>
             <DrawerDescription>
-              <Badge variant="outline" className={`text-xs ${selectedClient ? CLIENT_TYPE_COLORS[selectedClient.clientType] || '' : ''}`}>
-                {selectedClient ? (CLIENT_TYPE_LABELS[selectedClient.clientType] || selectedClient.clientType) : ''}
-              </Badge>
+              {selectedClient && <StatusBadge status={selectedClient.clientType} variant="client-type" />}
             </DrawerDescription>
           </DrawerHeader>
           <ScrollArea className="px-4 pb-6 max-h-[60vh]">

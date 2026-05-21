@@ -11,7 +11,7 @@ import {
 export class CreateUnitDto {
   @IsString()
   @IsNotEmpty()
-  mallId!: string;
+  propertyId!: string;
 
   @IsString()
   @IsOptional()

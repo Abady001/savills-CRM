@@ -1,4 +1,4 @@
-# Known Issues and Hardening — Mall CRM
+# Known Issues and Hardening — Property CRM
 
 This document tracks non-blocking items identified during the MVP QA audit. None of these are release blockers for UAT.
 
@@ -24,7 +24,7 @@ This document tracks non-blocking items identified during the MVP QA audit. None
 |----|-------|-------------|
 | P3-1 | Global APP_GUARD | Add global JWT guard so unauthenticated endpoints fail by default instead of requiring per-controller guards. |
 | P3-2 | Swagger/OpenAPI | Add `@nestjs/swagger` for auto-generated API documentation. |
-| P3-3 | Breadcrumb navigation | Add breadcrumb trails on detail pages (e.g., "Malls > Central Plaza > Details"). |
+| P3-3 | Breadcrumb navigation | Add breadcrumb trails on detail pages (e.g., "Properties > Central Plaza > Details"). |
 | P3-4 | Dark mode toggle | Add UI toggle for dark mode (classes exist but no toggle). |
 | P3-5 | Prisma role enum | Change `User.role` from raw `String` to a Prisma enum for database-level constraint. |
 | P3-6 | Production CORS | Restrict CORS origin from `*` to specific domains. |

@@ -1,7 +1,7 @@
 # Database Migration Guide: SQLite → PostgreSQL
 
 ## Overview
-The Mall CRM backend is developed using SQLite for sandbox convenience. This guide explains how to migrate to PostgreSQL for production.
+The Property CRM backend is developed using SQLite for sandbox convenience. This guide explains how to migrate to PostgreSQL for production.
 
 ## Quick Migration Steps
 
@@ -49,7 +49,7 @@ bun run prisma/seed.ts
 bun run dev
 curl -X POST http://localhost:3001/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@mallcrm.com","password":"Admin@123"}'
+  -d '{"email":"admin@propertycrm.com","password":"Admin@123"}'
 ```
 
 ## Schema Differences (SQLite vs PostgreSQL)

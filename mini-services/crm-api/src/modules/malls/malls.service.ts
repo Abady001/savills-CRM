@@ -5,15 +5,15 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateMallDto } from './dto/create-mall.dto';
-import { UpdateMallDto } from './dto/update-mall.dto';
+import { CreatePropertyDto } from './dto/create-property.dto';
+import { UpdatePropertyDto } from './dto/update-property.dto';
 
 @Injectable()
-export class MallsService {
+export class PropertiesService {
   constructor(private prisma: PrismaService) {}
 
   async findAll() {
-    return this.prisma.mall.findMany({
+    return this.prisma.property.findMany({
       include: {
         _count: {
           select: { floors: true, units: true },
@@ -24,7 +24,7 @@ export class MallsService {
   }
 
   async findById(id: string) {
-    const mall = await this.prisma.mall.findUnique({
+    const property = await this.prisma.property.findUnique({
       where: { id },
       include: {
         floors: {
@@ -37,23 +37,23 @@ export class MallsService {
       },
     });
 
-    if (!mall) {
-      throw new NotFoundException(`Mall with ID "${id}" not found`);
+    if (!property) {
+      throw new NotFoundException(`Property with ID "${id}" not found`);
     }
 
-    return mall;
+    return property;
   }
 
-  async create(dto: CreateMallDto) {
-    const existing = await this.prisma.mall.findUnique({
+  async create(dto: CreatePropertyDto) {
+    const existing = await this.prisma.property.findUnique({
       where: { code: dto.code },
     });
 
     if (existing) {
-      throw new ConflictException(`Mall with code "${dto.code}" already exists`);
+      throw new ConflictException(`Property with code "${dto.code}" already exists`);
     }
 
-    return this.prisma.mall.create({
+    return this.prisma.property.create({
       data: {
         name: dto.name,
         code: dto.code,
@@ -64,20 +64,20 @@ export class MallsService {
     });
   }
 
-  async update(id: string, dto: UpdateMallDto) {
+  async update(id: string, dto: UpdatePropertyDto) {
     await this.findById(id);
 
     if (dto.code) {
-      const existing = await this.prisma.mall.findFirst({
+      const existing = await this.prisma.property.findFirst({
         where: { code: dto.code, NOT: { id } },
       });
 
       if (existing) {
-        throw new ConflictException(`Mall with code "${dto.code}" already exists`);
+        throw new ConflictException(`Property with code "${dto.code}" already exists`);
       }
     }
 
-    return this.prisma.mall.update({
+    return this.prisma.property.update({
       where: { id },
       data: {
         ...(dto.name !== undefined && { name: dto.name }),
@@ -90,23 +90,23 @@ export class MallsService {
   }
 
   async delete(id: string) {
-    const mall = await this.findById(id);
+    const property = await this.findById(id);
 
     const floorCount = await this.prisma.floor.count({
-      where: { mallId: id },
+      where: { propertyId: id },
     });
 
     const unitCount = await this.prisma.unit.count({
-      where: { mallId: id },
+      where: { propertyId: id },
     });
 
     if (floorCount > 0 || unitCount > 0) {
       throw new BadRequestException(
-        `Cannot delete mall "${mall.name}" because it has ${floorCount} floor(s) and ${unitCount} unit(s). Delete them first.`,
+        `Cannot delete property "${property.name}" because it has ${floorCount} floor(s) and ${unitCount} unit(s). Delete them first.`,
       );
     }
 
-    await this.prisma.mall.delete({ where: { id } });
+    await this.prisma.property.delete({ where: { id } });
 
     return { deleted: true, id };
   }

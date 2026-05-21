@@ -1,5 +1,5 @@
 /**
- * Sprint 4 - Integration Tests for Mall CRM API
+ * Sprint 4 - Integration Tests for Property CRM API
  *
  * Tests for:
  *   - Payment Schedule Generation (monthly, quarterly, semi-annual, annual, custom, down payment)
@@ -146,15 +146,15 @@ afterAll(async () => { await cleanup(); });
 
 describe('Sprint 4 - Setup', () => {
   test('Login as all users', async () => {
-    const { data: ad } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }) });
+    const { data: ad } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'admin@propertycrm.com', password: 'Admin@123' }) });
     adminToken = ad.data.accessToken;
-    const { data: sd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'sales@mallcrm.com', password: 'Sales@123' }) });
+    const { data: sd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'sales@propertycrm.com', password: 'Sales@123' }) });
     salesToken = sd.data.accessToken;
-    const { data: smd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'salesmgr@mallcrm.com', password: 'SalesMgr@123' }) });
+    const { data: smd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'salesmgr@propertycrm.com', password: 'SalesMgr@123' }) });
     salesMgrToken = smd.data.accessToken;
-    const { data: fd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'finance@mallcrm.com', password: 'Finance@123' }) });
+    const { data: fd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'finance@propertycrm.com', password: 'Finance@123' }) });
     financeToken = fd.data.accessToken;
-    const { data: vd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'viewer@mallcrm.com', password: 'Viewer@123' }) });
+    const { data: vd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'viewer@propertycrm.com', password: 'Viewer@123' }) });
     viewerToken = vd.data.accessToken;
     expect(adminToken).toBeTruthy();
     expect(financeToken).toBeTruthy();

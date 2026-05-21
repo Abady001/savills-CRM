@@ -95,23 +95,23 @@ echo ""
 # ─── Suite 1: Setup ─────────────────────────────────────
 echo "--- Suite 1: Setup ---"
 
-RESULT=$(api POST /auth/login '{"email":"admin@mallcrm.com","password":"Admin@123"}')
+RESULT=$(api POST /auth/login '{"email":"admin@propertycrm.com","password":"Admin@123"}')
 ADMIN_TOKEN=$(extract "$RESULT" accessToken)
 assert_eq "Admin login" "200" "$(extract_http "$RESULT")"
 
-RESULT=$(api POST /auth/login '{"email":"sales@mallcrm.com","password":"Sales@123"}')
+RESULT=$(api POST /auth/login '{"email":"sales@propertycrm.com","password":"Sales@123"}')
 SALES_TOKEN=$(extract "$RESULT" accessToken)
 assert_eq "Sales login" "200" "$(extract_http "$RESULT")"
 
-RESULT=$(api POST /auth/login '{"email":"salesmgr@mallcrm.com","password":"SalesMgr@123"}')
+RESULT=$(api POST /auth/login '{"email":"salesmgr@propertycrm.com","password":"SalesMgr@123"}')
 SM_TOKEN=$(extract "$RESULT" accessToken)
 assert_eq "SM login" "200" "$(extract_http "$RESULT")"
 
-RESULT=$(api POST /auth/login '{"email":"finance@mallcrm.com","password":"Finance@123"}')
+RESULT=$(api POST /auth/login '{"email":"finance@propertycrm.com","password":"Finance@123"}')
 FIN_TOKEN=$(extract "$RESULT" accessToken)
 assert_eq "Finance login" "200" "$(extract_http "$RESULT")"
 
-RESULT=$(api POST /auth/login '{"email":"viewer@mallcrm.com","password":"Viewer@123"}')
+RESULT=$(api POST /auth/login '{"email":"viewer@propertycrm.com","password":"Viewer@123"}')
 VIEWER_TOKEN=$(extract "$RESULT" accessToken)
 assert_eq "Viewer login" "200" "$(extract_http "$RESULT")"
 

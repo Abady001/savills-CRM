@@ -1,13 +1,22 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class DashboardService {
   constructor(private prisma: PrismaService) {}
 
-  async getSummary() {
+  async getSummary(propertyId?: string) {
+    const unitWhere: Prisma.UnitWhereInput = propertyId ? { propertyId } : {};
+    const contractWhere: Prisma.ContractWhereInput = propertyId
+      ? { units: { some: { unit: { propertyId } } } }
+      : {};
+    const approvalContractWhere: Prisma.ContractWhereInput = propertyId
+      ? { units: { some: { unit: { propertyId } } } }
+      : {};
+
     const [
-      mallCount,
+      propertyCount,
       unitCount,
       leadCount,
       activeLeadCount,
@@ -17,34 +26,46 @@ export class DashboardService {
       pendingApprovalCount,
       totalContractValueResult,
     ] = await this.prisma.$transaction([
-      this.prisma.mall.count(),
-      this.prisma.unit.count(),
+      this.prisma.property.count(propertyId ? { where: { id: propertyId } } : undefined),
+      this.prisma.unit.count({ where: unitWhere }),
       this.prisma.lead.count(),
       this.prisma.lead.count({
         where: {
           status: { notIn: ['rejected', 'contracted'] },
+          ...(propertyId
+            ? {
+                OR: [
+                  { interests: { some: { unit: { propertyId } } } },
+                  { reservations: { some: { units: { some: { unit: { propertyId } } } } } },
+                ],
+              }
+            : {}),
         },
       }),
       this.prisma.client.count(),
-      this.prisma.contract.count(),
+      this.prisma.contract.count({ where: contractWhere }),
       this.prisma.contract.count({
-        where: { status: 'active' },
+        where: { ...contractWhere, status: 'active' },
       }),
       this.prisma.approval.count({
-        where: { status: 'pending' },
+        where: {
+          status: 'pending',
+          contract: approvalContractWhere,
+        },
       }),
       this.prisma.contract.aggregate({
         _sum: {
           grandTotal: true,
         },
         where: {
+          ...contractWhere,
           status: { not: 'cancelled' },
         },
       }),
     ]);
 
     return {
-      mallCount,
+      propertyCount,
       unitCount,
       leadCount,
       activeLeadCount,
@@ -56,7 +77,9 @@ export class DashboardService {
     };
   }
 
-  async getOccupancy() {
+  async getOccupancy(propertyId?: string) {
+    const where: Prisma.UnitWhereInput = propertyId ? { propertyId } : {};
+
     const [
       totalUnits,
       availableUnits,
@@ -65,12 +88,12 @@ export class DashboardService {
       contractedUnits,
       unrentableUnits,
     ] = await this.prisma.$transaction([
-      this.prisma.unit.count(),
-      this.prisma.unit.count({ where: { status: 'Available' } }),
-      this.prisma.unit.count({ where: { status: 'Negotiation' } }),
-      this.prisma.unit.count({ where: { status: 'Hold' } }),
-      this.prisma.unit.count({ where: { status: 'Contracted' } }),
-      this.prisma.unit.count({ where: { status: 'Unrentable' } }),
+      this.prisma.unit.count({ where }),
+      this.prisma.unit.count({ where: { ...where, status: 'Available' } }),
+      this.prisma.unit.count({ where: { ...where, status: 'Negotiation' } }),
+      this.prisma.unit.count({ where: { ...where, status: 'Hold' } }),
+      this.prisma.unit.count({ where: { ...where, status: 'Contracted' } }),
+      this.prisma.unit.count({ where: { ...where, status: 'Unrentable' } }),
     ]);
 
     const occupancyRate =
@@ -87,10 +110,14 @@ export class DashboardService {
     };
   }
 
-  async getUpcomingDues(days: number = 30) {
+  async getUpcomingDues(days: number = 30, propertyId?: string) {
     const now = new Date();
     const futureDate = new Date();
     futureDate.setDate(futureDate.getDate() + days);
+
+    const contractWhere: Prisma.ContractWhereInput = propertyId
+      ? { units: { some: { unit: { propertyId } } } }
+      : {};
 
     const schedules = await this.prisma.contractPaymentSchedule.findMany({
       where: {
@@ -99,6 +126,7 @@ export class DashboardService {
           gte: now,
           lte: futureDate,
         },
+        contract: contractWhere,
       },
       include: {
         contract: {
@@ -127,10 +155,15 @@ export class DashboardService {
     }));
   }
 
-  async getPendingApprovals() {
+  async getPendingApprovals(propertyId?: string) {
+    const contractWhere: Prisma.ContractWhereInput = propertyId
+      ? { units: { some: { unit: { propertyId } } } }
+      : {};
+
     const approvals = await this.prisma.approval.findMany({
       where: {
         status: 'pending',
+        contract: contractWhere,
       },
       include: {
         contract: {

@@ -1,4 +1,4 @@
-# RBAC and Permissions — Mall CRM
+# RBAC and Permissions — Property CRM
 
 ## Roles
 
@@ -37,9 +37,9 @@
 | **Approve (Admin stage)** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Reject / Return-for-edit** | ✅ | ❌ | ✅ | ✅ | ❌ |
 | **Update payment amounts** | ✅ | ❌ | ❌ | ✅ | ❌ |
-| **Create malls/floors/units** | ✅ | ❌ | ❌ | ❌ | ❌ |
-| **Edit malls/floors/units** | ✅ | ❌ | ❌ | ❌ | ❌ |
-| **Delete malls/floors/units** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Create properties/floors/units** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Edit properties/floors/units** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Delete properties/floors/units** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Create floor plans** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Edit floor plans** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Delete floor plans** | ✅ | ❌ | ❌ | ❌ | ❌ |

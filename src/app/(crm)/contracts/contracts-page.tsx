@@ -1,13 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth';
 import type { Contract, Client, Unit, PricingResult, ContractStatus } from '@/types';
 import { CONTRACT_STATUSES, CONTRACT_STATUS_COLORS } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +23,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { FloorPlanUnitSelector } from '@/components/floor-plan-unit-selector';
+import { PageHeader, StatusBadge, EmptyState } from '@/components/sam';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -84,29 +84,38 @@ export function ContractsPage() {
 
   // ─── Data Fetching ──────────────────────────────────────────────────────────
 
-  const fetchData = useCallback(async () => {
+  // Reference data: clients and units are stable — load once on mount.
+  const fetchReferenceData = useCallback(async () => {
+    try {
+      const [clientsData, unitsData] = await Promise.all([
+        apiFetch<Client[]>('/clients'),
+        apiFetch<Unit[]>('/units'),
+      ]);
+      setClients(clientsData);
+      setUnits(unitsData);
+    } catch {
+      toast.error('Failed to load reference data');
+    }
+  }, []);
+
+  // Contract list: re-fetches when filterStatus changes.
+  const fetchContracts = useCallback(async () => {
+    setLoading(true);
     try {
       const params = new URLSearchParams();
       if (filterStatus) params.set('status', filterStatus);
       const qs = params.toString();
-      const [contractsData, clientsData, unitsData] = await Promise.all([
-        apiFetch<Contract[]>(`/contracts${qs ? `?${qs}` : ''}`),
-        apiFetch<Client[]>('/clients'),
-        apiFetch<Unit[]>('/units'),
-      ]);
+      const contractsData = await apiFetch<Contract[]>(`/contracts${qs ? `?${qs}` : ''}`);
       setContracts(contractsData);
-      setClients(clientsData);
-      setUnits(unitsData);
     } catch {
-      toast.error('Failed to load data');
+      toast.error('Failed to load contracts');
     } finally {
       setLoading(false);
     }
   }, [filterStatus]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  useEffect(() => { fetchReferenceData(); }, [fetchReferenceData]);
+  useEffect(() => { fetchContracts(); }, [fetchContracts]);
 
   // ─── Create Flow ────────────────────────────────────────────────────────────
 
@@ -139,23 +148,29 @@ export function ContractsPage() {
     setPricingResult(null); // Reset pricing when units change
   }
 
-  const filteredClients = clientSearch
-    ? clients.filter(
-        (c) =>
-          c.name.toLowerCase().includes(clientSearch.toLowerCase()) ||
-          c.phone.includes(clientSearch) ||
-          c.email?.toLowerCase().includes(clientSearch.toLowerCase()),
-      )
-    : clients;
+  const filteredClients = useMemo(() =>
+    clientSearch
+      ? clients.filter(
+          (c) =>
+            c.name.toLowerCase().includes(clientSearch.toLowerCase()) ||
+            c.phone.includes(clientSearch) ||
+            c.email?.toLowerCase().includes(clientSearch.toLowerCase()),
+        )
+      : clients,
+    [clients, clientSearch],
+  );
 
-  const filteredUnits = unitSearch
-    ? units.filter(
-        (u) =>
-          u.unitCode.toLowerCase().includes(unitSearch.toLowerCase()) ||
-          u.unitName.toLowerCase().includes(unitSearch.toLowerCase()) ||
-          u.mall?.name.toLowerCase().includes(unitSearch.toLowerCase()),
-      )
-    : units;
+  const filteredUnits = useMemo(() =>
+    unitSearch
+      ? units.filter(
+          (u) =>
+            u.unitCode.toLowerCase().includes(unitSearch.toLowerCase()) ||
+            u.unitName.toLowerCase().includes(unitSearch.toLowerCase()) ||
+            u.property?.name.toLowerCase().includes(unitSearch.toLowerCase()),
+        )
+      : units,
+    [units, unitSearch],
+  );
 
   function canGoNext(): boolean {
     switch (step) {
@@ -204,7 +219,7 @@ export function ContractsPage() {
       toast.success('Contract created');
       setCreateOpen(false);
       resetCreate();
-      fetchData();
+      fetchContracts();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to create contract');
     } finally {
@@ -229,7 +244,7 @@ export function ContractsPage() {
       toast.success('Contract deleted');
       setDeleteOpen(false);
       setSelectedContract(null);
-      fetchData();
+      fetchContracts();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to delete contract');
     } finally {
@@ -244,25 +259,25 @@ export function ContractsPage() {
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Contracts</h2>
-          <p className="text-muted-foreground">Manage lease contracts and agreements</p>
-        </div>
-        {canManage && (
-          <Button onClick={openCreate}>
-            <Plus className="w-4 h-4 mr-2" />
+    <div className="space-y-5">
+      <PageHeader
+        title="Contracts"
+        description="Lease contracts and agreement management"
+        actions={canManage ? (
+          <Button
+            onClick={openCreate}
+            className="text-[12px] font-medium gap-1.5"
+            style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}
+          >
+            <Plus className="w-3.5 h-3.5" />
             Create Contract
           </Button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-3">
+      <div className="sam-panel p-3">
+        <div className="flex flex-col sm:flex-row gap-2.5">
             <Select value={filterStatus || '__all__'} onValueChange={(v) => setFilterStatus(v === '__all__' ? '' : v)}>
               <SelectTrigger className="w-full sm:w-48">
                 <SelectValue placeholder="All Statuses" />
@@ -275,34 +290,30 @@ export function ContractsPage() {
               </SelectContent>
             </Select>
             {hasFilters && (
-              <Button variant="ghost" size="icon" onClick={() => setFilterStatus('')}>
+              <Button variant="ghost" size="icon" aria-label="Clear status filter" onClick={() => setFilterStatus('')}>
                 <X className="w-4 h-4" />
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Contracts Table */}
-      <Card>
-        <CardContent className="p-0">
+      <div className="sam-panel overflow-hidden">
           {loading ? (
-            <div className="p-6 space-y-3">
+            <div className="p-5 space-y-2.5">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
+                <Skeleton key={i} className="h-11 w-full" />
               ))}
             </div>
           ) : contracts.length === 0 ? (
-            <div className="py-12 text-center">
-              <FileText className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-              <h3 className="font-semibold text-lg mb-1">No contracts found</h3>
-              <p className="text-sm text-muted-foreground">
-                {hasFilters ? 'Try adjusting your filters' : 'Get started by creating the first contract'}
-              </p>
-            </div>
+            <EmptyState
+              icon={FileText}
+              title="No contracts found"
+              description={hasFilters ? 'Try adjusting your filters.' : 'Get started by creating the first contract.'}
+            />
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="sam-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Contract #</TableHead>
@@ -318,64 +329,61 @@ export function ContractsPage() {
                 <TableBody>
                   {contracts.map((contract) => (
                     <TableRow key={contract.id}>
-                      <TableCell className="font-mono text-xs font-medium">
+                      <TableCell className="font-mono text-[12px] font-medium" style={{ color: 'var(--sam-text-strong)' }}>
                         {contract.contractNumber}
                       </TableCell>
-                      <TableCell className="hidden md:table-cell text-sm">
+                      <TableCell className="hidden md:table-cell">
                         {contract.client ? (
                           <button
-                            className="text-left hover:underline"
-                            onClick={() => router.push(`/clients/${contract.client.id}`)}
+                            className="text-left"
+                            onClick={() => router.push(`/clients/${contract.client!.id}`)}
                           >
-                            <p className="font-medium">{contract.client.name}</p>
-                            <p className="text-xs text-muted-foreground">{contract.client.phone}</p>
+                            <p className="text-[13px] font-medium" style={{ color: 'var(--sam-text-strong)' }}>{contract.client!.name}</p>
+                            <p className="text-[11px]" style={{ color: 'var(--sam-text-muted)' }}>{contract.client!.phone}</p>
                           </button>
                         ) : (
-                          <span className="text-muted-foreground">No client</span>
+                          <span style={{ color: 'var(--sam-text-muted)' }}>—</span>
                         )}
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell text-sm">
+                      <TableCell className="hidden lg:table-cell">
                         {contract.reservation ? (
                           <button
-                            className="text-left hover:underline font-mono text-xs"
-                            onClick={() => router.push(`/reservations/${contract.reservation.id}`)}
+                            className="font-mono text-[12px] font-medium"
+                            style={{ color: 'var(--sam-advisory)' }}
+                            onClick={() => router.push(`/reservations/${contract.reservation!.id}`)}
                           >
-                            {contract.reservation.reservationNumber}
+                            {contract.reservation!.reservationNumber}
                           </button>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span style={{ color: 'var(--sam-text-muted)' }}>—</span>
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={`text-xs ${CONTRACT_STATUS_COLORS[contract.status] || ''}`}
-                        >
-                          {contract.status}
-                        </Badge>
+                        <StatusBadge status={contract.status} variant="contract" />
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-right font-mono text-[13px] tabular-nums font-semibold" style={{ color: 'var(--sam-text-strong)' }}>
                         {fmtCurrency(contract.grandTotal)}
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell text-sm">
+                      <TableCell className="hidden sm:table-cell text-[12px]" style={{ color: 'var(--sam-text-body)' }}>
                         {formatDate(contract.startDate)}
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell text-sm">
+                      <TableCell className="hidden sm:table-cell text-[12px]" style={{ color: 'var(--sam-text-body)' }}>
                         {formatDate(contract.endDate)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => router.push(`/contracts/${contract.id}`)}>
-                            <Eye className="w-3.5 h-3.5" />
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`View contract ${contract.contractNumber}`} onClick={() => router.push(`/contracts/${contract.id}`)}>
+                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           </Button>
                           {isAdmin && contract.status === 'draft' && (
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-destructive"
+                              className="h-9 w-9 text-destructive"
+                              aria-label={`Delete contract ${contract.contractNumber}`}
                               onClick={() => openDelete(contract)}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </Button>
                           )}
                         </div>
@@ -386,8 +394,7 @@ export function ContractsPage() {
               </Table>
             </div>
           )}
-        </CardContent>
-      </Card>
+      </div>
 
       {/* ─── Create Contract Dialog (Multi-Step) ─────────────────────────────── */}
       <Dialog open={createOpen} onOpenChange={(open) => { if (!open) { setCreateOpen(false); resetCreate(); } }}>
@@ -398,25 +405,28 @@ export function ContractsPage() {
           </DialogHeader>
 
           {/* Step indicator */}
-          <div className="flex items-center gap-2 mb-2">
+          <nav aria-label="Contract creation steps" className="flex items-center gap-2 mb-2">
             {STEPS.map((label, i) => (
               <div key={i} className="flex items-center gap-2">
-                <div className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-medium transition-colors ${
-                  i <= step
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted text-muted-foreground'
-                }`}>
+                <div
+                  className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-medium transition-colors ${
+                    i <= step
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted text-muted-foreground'
+                  }`}
+                  aria-current={i === step ? 'step' : undefined}
+                >
                   {i + 1}
                 </div>
                 <span className={`text-xs hidden sm:inline ${i <= step ? 'font-medium' : 'text-muted-foreground'}`}>
                   {label}
                 </span>
                 {i < STEPS.length - 1 && (
-                  <ChevronRight className="w-3 h-3 text-muted-foreground hidden sm:block" />
+                  <ChevronRight className="w-3 h-3 text-muted-foreground hidden sm:block" aria-hidden="true" />
                 )}
               </div>
             ))}
-          </div>
+          </nav>
 
           <Separator />
 
@@ -503,7 +513,7 @@ export function ContractsPage() {
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
-                      placeholder="Search by code, name, or mall..."
+                      placeholder="Search by code, name, or property..."
                       value={unitSearch}
                       onChange={(e) => setUnitSearch(e.target.value)}
                       className="pl-9"
@@ -528,7 +538,7 @@ export function ContractsPage() {
                             <p className="text-sm font-medium font-mono">{unit.unitCode}</p>
                             <p className="text-xs text-muted-foreground truncate">
                               {unit.unitName}
-                              {unit.mall?.name ? ` · ${unit.mall.name}` : ''}
+                              {unit.property?.name ? ` · ${unit.property.name}` : ''}
                             </p>
                           </div>
                           <Badge variant="outline" className="text-xs shrink-0">
@@ -672,31 +682,32 @@ export function ContractsPage() {
               </div>
 
               {/* Totals */}
-              <Card>
-                <CardContent className="p-4 space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Total Rent</span>
-                    <span className="font-mono">{fmtCurrency(pricingResult.totalRent)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Total Services</span>
-                    <span className="font-mono">{fmtCurrency(pricingResult.totalServices)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Total Marketing</span>
-                    <span className="font-mono">{fmtCurrency(pricingResult.totalMarketing)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Total Insurance</span>
-                    <span className="font-mono">{fmtCurrency(pricingResult.totalInsurance)}</span>
-                  </div>
-                  <Separator />
-                  <div className="flex justify-between font-bold">
-                    <span>Grand Total</span>
-                    <span className="font-mono">{fmtCurrency(pricingResult.grandTotal)}</span>
-                  </div>
-                </CardContent>
-              </Card>
+              <div
+                className="rounded-[10px] p-4 space-y-2"
+                style={{ backgroundColor: 'var(--sam-surface-muted)', border: '1px solid var(--sam-border)' }}
+              >
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Total Rent</span>
+                  <span className="font-mono">{fmtCurrency(pricingResult.totalRent)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Total Services</span>
+                  <span className="font-mono">{fmtCurrency(pricingResult.totalServices)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Total Marketing</span>
+                  <span className="font-mono">{fmtCurrency(pricingResult.totalMarketing)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Total Insurance</span>
+                  <span className="font-mono">{fmtCurrency(pricingResult.totalInsurance)}</span>
+                </div>
+                <Separator />
+                <div className="flex justify-between font-bold">
+                  <span>Grand Total</span>
+                  <span className="font-mono">{fmtCurrency(pricingResult.grandTotal)}</span>
+                </div>
+              </div>
             </div>
           )}
 

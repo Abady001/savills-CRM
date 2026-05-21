@@ -1,5 +1,5 @@
 /**
- * Sprint 1.5 - Integration Tests for Mall CRM API
+ * Sprint 1.5 - Integration Tests for Property CRM API
  *
  * Tests for:
  *   - Unit search (server-side filtering)
@@ -21,8 +21,8 @@ const API = 'http://127.0.0.1:3001';
 let adminToken: string;
 
 // IDs from seed data (discovered at runtime)
-let seedMallId: string; // CPM - Central Plaza Mall
-let seedMall2Id: string; // SSC - Sunset Shopping Center
+let seedPropertyId: string; // CPM - Central Plaza Property
+let seedProperty2Id: string; // SSC - Sunset Shopping Center
 
 // Track created units for cleanup
 const createdUnitIds: string[] = [];
@@ -62,7 +62,7 @@ async function createTestUnit(overrides: Record<string, any> = {}) {
     method: 'POST',
     headers: authHeader(adminToken),
     body: JSON.stringify({
-      mallId: seedMall2Id,
+      propertyId: seedProperty2Id,
       floorId: null,
       unitName: `Sprint 1.5 Test Unit ${suffix}`,
       unitNumber: `T-${suffix}`,
@@ -105,7 +105,7 @@ describe('Sprint 1.5 - Setup', () => {
   test('POST /auth/login - admin login success', async () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }),
+      body: JSON.stringify({ email: 'admin@propertycrm.com', password: 'Admin@123' }),
     });
 
     expect(status).toBe(200);
@@ -113,8 +113,8 @@ describe('Sprint 1.5 - Setup', () => {
     adminToken = data.data.accessToken;
   });
 
-  test('GET /malls - discover seed mall IDs', async () => {
-    const { status, data } = await api('/malls', {
+  test('GET /properties - discover seed property IDs', async () => {
+    const { status, data } = await api('/properties', {
       headers: authHeader(adminToken),
     });
 
@@ -127,8 +127,8 @@ describe('Sprint 1.5 - Setup', () => {
     expect(cpm).toBeDefined();
     expect(ssc).toBeDefined();
 
-    seedMallId = cpm.id;
-    seedMall2Id = ssc.id;
+    seedPropertyId = cpm.id;
+    seedProperty2Id = ssc.id;
   });
 
   afterAll(async () => {
@@ -208,9 +208,9 @@ describe('Sprint 1.5 - Unit Search', () => {
     }
   });
 
-  test('GET /units?search=CPM&mallId=<id> — combined search + mallId filter', async () => {
+  test('GET /units?search=CPM&propertyId=<id> — combined search + propertyId filter', async () => {
     const { status, data } = await api(
-      `/units?search=CPM&mallId=${seedMallId}`,
+      `/units?search=CPM&propertyId=${seedPropertyId}`,
       { headers: authHeader(adminToken) },
     );
 
@@ -218,7 +218,7 @@ describe('Sprint 1.5 - Unit Search', () => {
     expect(Array.isArray(data.data)).toBe(true);
     expect(data.data.length).toBeGreaterThanOrEqual(1);
     for (const unit of data.data) {
-      expect(unit.mallId).toBe(seedMallId);
+      expect(unit.propertyId).toBe(seedPropertyId);
       const matchesSearch =
         unit.unitCode?.includes('CPM') ||
         unit.unitName?.includes('CPM') ||
@@ -394,5 +394,254 @@ describe('Sprint 1.5 - Insurance Type & Value Validation', () => {
     });
 
     expect(status).toBe(400);
+  });
+});
+
+// ─── Test Suite 4: Dashboard Property Filter ─────────────────────────────────────
+
+describe('Sprint 1.5 - Dashboard Property Filter', () => {
+  test('GET /dashboard/summary — returns data without propertyId', async () => {
+    const { status, data } = await api('/dashboard/summary', {
+      headers: authHeader(adminToken),
+    });
+    expect(status).toBe(200);
+    expect(data.data.unitCount).toBeGreaterThan(0);
+  });
+
+  test('GET /dashboard/summary?propertyId=<id> — filters by property', async () => {
+    const { status, data } = await api(`/dashboard/summary?propertyId=${seedPropertyId}`, {
+      headers: authHeader(adminToken),
+    });
+    expect(status).toBe(200);
+    // CPM has 3 units in seed data
+    expect(data.data.unitCount).toBe(3);
+    // propertyCount should be 1 when filtered
+    expect(data.data.propertyCount).toBe(1);
+  });
+
+  test('GET /dashboard/summary?propertyId=<id> — returns 0 for property with no units', async () => {
+    // Create a new property with no units
+    const propertyRes = await api('/properties', {
+      method: 'POST',
+      headers: authHeader(adminToken),
+      body: JSON.stringify({
+        name: 'Empty Property',
+        code: `EM${Date.now().toString(36).toUpperCase()}`,
+        address: 'Nowhere',
+        hasFloors: false,
+      }),
+    });
+    expect(propertyRes.status).toBe(201);
+    const emptyPropertyId = propertyRes.data.data.id;
+
+    const { status, data } = await api(`/dashboard/summary?propertyId=${emptyPropertyId}`, {
+      headers: authHeader(adminToken),
+    });
+    expect(status).toBe(200);
+    expect(data.data.unitCount).toBe(0);
+    expect(data.data.propertyCount).toBe(1);
+  });
+
+  test('GET /dashboard/occupancy?propertyId=<id> — filters occupancy by property', async () => {
+    const { status, data } = await api(`/dashboard/occupancy?propertyId=${seedPropertyId}`, {
+      headers: authHeader(adminToken),
+    });
+    expect(status).toBe(200);
+    expect(data.data.totalUnits).toBe(3);
+    expect(data.data.contractedUnits).toBe(1);
+    expect(data.data.availableUnits).toBe(1);
+    expect(data.data.unrentableUnits).toBe(1);
+  });
+
+  test('GET /dashboard/occupancy — returns all units without propertyId', async () => {
+    const { status, data } = await api('/dashboard/occupancy', {
+      headers: authHeader(adminToken),
+    });
+    expect(status).toBe(200);
+    expect(data.data.totalUnits).toBeGreaterThanOrEqual(3);
+  });
+});
+
+// ─── Test Suite 5: CSV Export ────────────────────────────────────────────────
+
+describe('Sprint 1.5 - CSV Export', () => {
+  test('GET /properties/export — returns CSV content', async () => {
+    const res = await fetch(`${API}/properties/export`, {
+      headers: authHeader(adminToken),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/csv');
+    const text = await res.text();
+    expect(text).toContain('id,name,code,address,description,hasFloors,createdAt,updatedAt');
+    expect(text).toContain('CPM');
+    expect(text).toContain('SSC');
+  });
+
+  test('GET /floors/export — returns CSV content', async () => {
+    const res = await fetch(`${API}/floors/export`, {
+      headers: authHeader(adminToken),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/csv');
+    const text = await res.text();
+    expect(text).toContain('id,property_code,property_name,name,floorNumber,createdAt,updatedAt');
+    expect(text).toContain('CPM');
+  });
+
+  test('GET /units/export — returns CSV content', async () => {
+    const res = await fetch(`${API}/units/export`, {
+      headers: authHeader(adminToken),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/csv');
+    const text = await res.text();
+    expect(text).toContain('property_code,floor_number,unit_name,unit_number,unit_code');
+    expect(text).toContain('CPM');
+  });
+});
+
+// ─── Test Suite 6: CSV Import Units ──────────────────────────────────────────
+
+describe('Sprint 1.5 - CSV Import Units', () => {
+  test('GET /units/import/template — returns template CSV', async () => {
+    const res = await fetch(`${API}/units/import/template`, {
+      headers: authHeader(adminToken),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/csv');
+    const text = await res.text();
+    expect(text).toContain('property_code,floor_number,unit_name');
+    expect(text).toContain('CPM');
+  });
+
+  test('POST /units/import — imports valid CSV successfully', async () => {
+    const csv = `property_code,floor_number,unit_name,unit_number,unit_code,internal_area,external_area,rent_price_internal,rent_price_external,service_price_internal,service_price_external,marketing_percentage,insurance_type,insurance_value,status
+SSC,,Import Test Unit 1,ITU-001,SSC-ITU-001,100,10,50000,60000,5000,6000,5,fixed_amount,5000,Available`;
+
+    const { status, data } = await api('/units/import', {
+      method: 'POST',
+      headers: authHeader(adminToken),
+      body: JSON.stringify({ csv }),
+    });
+
+    expect(status).toBe(201);
+    expect(data.data.totalRows).toBe(1);
+    expect(data.data.importedRows).toBe(1);
+    expect(data.data.failedRows).toBe(0);
+    expect(data.data.errors).toEqual([]);
+  });
+
+  test('POST /units/import — reports errors for invalid rows', async () => {
+    const csv = `property_code,floor_number,unit_name,unit_number,unit_code,internal_area,external_area,rent_price_internal,rent_price_external,service_price_internal,service_price_external,marketing_percentage,insurance_type,insurance_value,status
+INVALID_PROPERTY,,Bad Property Unit,BMU-001,BMU-001,100,0,50000,0,5000,0,5,fixed_amount,5000,Available`;
+
+    const { status, data } = await api('/units/import', {
+      method: 'POST',
+      headers: authHeader(adminToken),
+      body: JSON.stringify({ csv }),
+    });
+
+    expect(status).toBe(201);
+    expect(data.data.totalRows).toBe(1);
+    expect(data.data.importedRows).toBe(0);
+    expect(data.data.failedRows).toBe(1);
+    expect(data.data.errors.length).toBe(1);
+    expect(data.data.errors[0].errors.some((e: string) => e.includes('not found'))).toBe(true);
+  });
+
+  test('POST /units/import — rejects invalid insurance_type', async () => {
+    const csv = `property_code,floor_number,unit_name,unit_number,unit_code,internal_area,external_area,rent_price_internal,rent_price_external,service_price_internal,service_price_external,marketing_percentage,insurance_type,insurance_value,status
+SSC,,Bad Insurance Unit,BIU-001,SSC-BIU-001,100,0,50000,0,5000,0,5,invalid_type,5000,Available`;
+
+    const { status, data } = await api('/units/import', {
+      method: 'POST',
+      headers: authHeader(adminToken),
+      body: JSON.stringify({ csv }),
+    });
+
+    expect(status).toBe(201);
+    expect(data.data.failedRows).toBe(1);
+    expect(data.data.errors[0].errors.some((e: string) => e.includes('insurance_type'))).toBe(true);
+  });
+
+  test('POST /units/import — rejects invalid status', async () => {
+    const csv = `property_code,floor_number,unit_name,unit_number,unit_code,internal_area,external_area,rent_price_internal,rent_price_external,service_price_internal,service_price_external,marketing_percentage,insurance_type,insurance_value,status
+SSC,,Bad Status Unit,BSU-001,SSC-BSU-001,100,0,50000,0,5000,0,5,fixed_amount,5000,InvalidStatus`;
+
+    const { status, data } = await api('/units/import', {
+      method: 'POST',
+      headers: authHeader(adminToken),
+      body: JSON.stringify({ csv }),
+    });
+
+    expect(status).toBe(201);
+    expect(data.data.failedRows).toBe(1);
+    expect(data.data.errors[0].errors.some((e: string) => e.includes('status'))).toBe(true);
+  });
+
+  test('POST /units/import — rejects negative numeric values', async () => {
+    const csv = `property_code,floor_number,unit_name,unit_number,unit_code,internal_area,external_area,rent_price_internal,rent_price_external,service_price_internal,service_price_external,marketing_percentage,insurance_type,insurance_value,status
+SSC,,Negative Area Unit,NAU-001,SSC-NAU-001,-50,0,50000,0,5000,0,5,fixed_amount,5000,Available`;
+
+    const { status, data } = await api('/units/import', {
+      method: 'POST',
+      headers: authHeader(adminToken),
+      body: JSON.stringify({ csv }),
+    });
+
+    expect(status).toBe(201);
+    expect(data.data.failedRows).toBe(1);
+    expect(data.data.errors[0].errors.some((e: string) => e.includes('internal_area'))).toBe(true);
+  });
+
+  test('POST /units/import — rejects marketing_percentage > 100', async () => {
+    const csv = `property_code,floor_number,unit_name,unit_number,unit_code,internal_area,external_area,rent_price_internal,rent_price_external,service_price_internal,service_price_external,marketing_percentage,insurance_type,insurance_value,status
+SSC,,High Marketing Unit,HMU-001,SSC-HMU-001,100,0,50000,0,5000,0,150,fixed_amount,5000,Available`;
+
+    const { status, data } = await api('/units/import', {
+      method: 'POST',
+      headers: authHeader(adminToken),
+      body: JSON.stringify({ csv }),
+    });
+
+    expect(status).toBe(201);
+    expect(data.data.failedRows).toBe(1);
+    expect(data.data.errors[0].errors.some((e: string) => e.includes('marketing_percentage'))).toBe(true);
+  });
+
+  test('POST /units/import — rejects duplicate unit_code within property', async () => {
+    const csv = `property_code,floor_number,unit_name,unit_number,unit_code,internal_area,external_area,rent_price_internal,rent_price_external,service_price_internal,service_price_external,marketing_percentage,insurance_type,insurance_value,status
+SSC,,Dup Code Unit 1,DCU-001,SSC-DCU-001,100,0,50000,0,5000,0,5,fixed_amount,5000,Available
+SSC,,Dup Code Unit 2,DCU-002,SSC-DCU-001,200,0,60000,0,6000,0,5,fixed_amount,5000,Available`;
+
+    const { status, data } = await api('/units/import', {
+      method: 'POST',
+      headers: authHeader(adminToken),
+      body: JSON.stringify({ csv }),
+    });
+
+    expect(status).toBe(201);
+    expect(data.data.totalRows).toBe(2);
+    expect(data.data.importedRows).toBe(1);
+    expect(data.data.failedRows).toBe(1);
+    expect(data.data.errors[0].errors.some((e: string) => e.includes('already exists') || e.includes('duplicated'))).toBe(true);
+  });
+
+  test('POST /units/import — mixed success and failure rows', async () => {
+    const csv = `property_code,floor_number,unit_name,unit_number,unit_code,internal_area,external_area,rent_price_internal,rent_price_external,service_price_internal,service_price_external,marketing_percentage,insurance_type,insurance_value,status
+SSC,,Good Unit 1,GU1-001,SSC-GU1-001,100,0,50000,0,5000,0,5,fixed_amount,5000,Available
+INVALID,,Bad Property Unit,BMU-002,BMU-002,100,0,50000,0,5000,0,5,fixed_amount,5000,Available
+SSC,,Good Unit 2,GU2-001,SSC-GU2-001,200,0,60000,0,6000,0,5,fixed_amount,5000,Available`;
+
+    const { status, data } = await api('/units/import', {
+      method: 'POST',
+      headers: authHeader(adminToken),
+      body: JSON.stringify({ csv }),
+    });
+
+    expect(status).toBe(201);
+    expect(data.data.totalRows).toBe(3);
+    expect(data.data.importedRows).toBe(2);
+    expect(data.data.failedRows).toBe(1);
   });
 });

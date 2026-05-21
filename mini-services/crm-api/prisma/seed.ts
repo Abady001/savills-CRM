@@ -6,7 +6,7 @@ const prisma = new PrismaClient({
 });
 
 async function main() {
-  console.log('🌱 Seeding Mall CRM database...\n');
+  console.log('🌱 Seeding Property CRM database...\n');
 
   // Clean existing data (order matters due to foreign keys)
   await prisma.contractUnit.deleteMany();
@@ -18,7 +18,7 @@ async function main() {
   await prisma.lead.deleteMany();
   await prisma.unit.deleteMany();
   await prisma.floor.deleteMany();
-  await prisma.mall.deleteMany();
+  await prisma.property.deleteMany();
   await prisma.user.deleteMany();
 
   // Create users
@@ -31,7 +31,7 @@ async function main() {
   const admin = await prisma.user.create({
     data: {
       name: 'Admin User',
-      email: 'admin@mallcrm.com',
+      email: 'admin@propertycrm.com',
       passwordHash: adminPassword,
       role: 'Admin',
     },
@@ -40,7 +40,7 @@ async function main() {
   const sales = await prisma.user.create({
     data: {
       name: 'Sales User',
-      email: 'sales@mallcrm.com',
+      email: 'sales@propertycrm.com',
       passwordHash: salesPassword,
       role: 'Sales',
     },
@@ -49,7 +49,7 @@ async function main() {
   const salesMgr = await prisma.user.create({
     data: {
       name: 'Sales Manager User',
-      email: 'salesmgr@mallcrm.com',
+      email: 'salesmgr@propertycrm.com',
       passwordHash: salesMgrPassword,
       role: 'Sales Manager',
     },
@@ -58,7 +58,7 @@ async function main() {
   const viewer = await prisma.user.create({
     data: {
       name: 'Viewer User',
-      email: 'viewer@mallcrm.com',
+      email: 'viewer@propertycrm.com',
       passwordHash: viewerPassword,
       role: 'Viewer',
     },
@@ -67,7 +67,7 @@ async function main() {
   const finance = await prisma.user.create({
     data: {
       name: 'Finance User',
-      email: 'finance@mallcrm.com',
+      email: 'finance@propertycrm.com',
       passwordHash: financePassword,
       role: 'Finance',
     },
@@ -80,10 +80,10 @@ async function main() {
   console.log(`   Finance: ${finance.email} (Finance@123)`);
   console.log(`   Viewer: ${viewer.email} (Viewer@123)\n`);
 
-  // Create malls
-  const mall1 = await prisma.mall.create({
+  // Create properties
+  const property1 = await prisma.property.create({
     data: {
-      name: 'Central Plaza Mall',
+      name: 'Central Plaza Property',
       code: 'CPM',
       address: '123 Main Street, Downtown',
       description: 'Premier shopping destination in the city center',
@@ -91,7 +91,7 @@ async function main() {
     },
   });
 
-  const mall2 = await prisma.mall.create({
+  const property2 = await prisma.property.create({
     data: {
       name: 'Sunset Shopping Center',
       code: 'SSC',
@@ -101,14 +101,14 @@ async function main() {
     },
   });
 
-  console.log('✅ Malls created:');
-  console.log(`   ${mall1.name} (${mall1.code})`);
-  console.log(`   ${mall2.name} (${mall2.code})\n`);
+  console.log('✅ Properties created:');
+  console.log(`   ${property1.name} (${property1.code})`);
+  console.log(`   ${property2.name} (${property2.code})\n`);
 
-  // Create floors for mall1
+  // Create floors for property1
   const floor1B1 = await prisma.floor.create({
     data: {
-      mallId: mall1.id,
+      propertyId: property1.id,
       name: 'Basement 1',
       floorNumber: -1,
     },
@@ -116,20 +116,20 @@ async function main() {
 
   const floor1F1 = await prisma.floor.create({
     data: {
-      mallId: mall1.id,
+      propertyId: property1.id,
       name: 'Ground Floor',
       floorNumber: 1,
     },
   });
 
   console.log('✅ Floors created:');
-  console.log(`   ${floor1B1.name} (Floor ${floor1B1.floorNumber}) - ${mall1.name}`);
-  console.log(`   ${floor1F1.name} (Floor ${floor1F1.floorNumber}) - ${mall1.name}\n`);
+  console.log(`   ${floor1B1.name} (Floor ${floor1B1.floorNumber}) - ${property1.name}`);
+  console.log(`   ${floor1F1.name} (Floor ${floor1F1.floorNumber}) - ${property1.name}\n`);
 
   // Create units
   const unit1 = await prisma.unit.create({
     data: {
-      mallId: mall1.id,
+      propertyId: property1.id,
       floorId: floor1F1.id,
       unitName: 'Luxury Fashion Store',
       unitNumber: 'GF-001',
@@ -149,7 +149,7 @@ async function main() {
 
   const unit2 = await prisma.unit.create({
     data: {
-      mallId: mall1.id,
+      propertyId: property1.id,
       floorId: floor1F1.id,
       unitName: 'Electronics Superstore',
       unitNumber: 'GF-002',
@@ -169,7 +169,7 @@ async function main() {
 
   const unit3 = await prisma.unit.create({
     data: {
-      mallId: mall1.id,
+      propertyId: property1.id,
       floorId: floor1B1.id,
       unitName: 'Parking & Storage',
       unitNumber: 'B1-001',
@@ -359,11 +359,11 @@ async function main() {
 
   console.log('\n🎉 Sprint 4 seed completed successfully!');
   console.log('\n--- All Test Credentials ---');
-  console.log('Admin: admin@mallcrm.com / Admin@123');
-  console.log('Sales: sales@mallcrm.com / Sales@123');
-  console.log('Sales Manager: salesmgr@mallcrm.com / SalesMgr@123');
-  console.log('Finance: finance@mallcrm.com / Finance@123');
-  console.log('Viewer: viewer@mallcrm.com / Viewer@123');
+  console.log('Admin: admin@propertycrm.com / Admin@123');
+  console.log('Sales: sales@propertycrm.com / Sales@123');
+  console.log('Sales Manager: salesmgr@propertycrm.com / SalesMgr@123');
+  console.log('Finance: finance@propertycrm.com / Finance@123');
+  console.log('Viewer: viewer@propertycrm.com / Viewer@123');
 }
 
 main()

@@ -23,7 +23,7 @@ import { IsString, IsOptional } from 'class-validator';
 
 class QueryFloorPlansDto {
   @IsString()
-  mallId: string;
+  propertyId: string;
 
   @IsOptional()
   @IsString()
@@ -38,7 +38,7 @@ export class FloorPlansController {
   @Get()
   async findAll(@Query() query: QueryFloorPlansDto) {
     const result = await this.floorPlansService.findAll(
-      query.mallId,
+      query.propertyId,
       query.floorId,
     );
     return { data: result };

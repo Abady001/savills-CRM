@@ -1,5 +1,5 @@
 /**
- * Sprint 1 - Integration Tests for Mall CRM API
+ * Sprint 1 - Integration Tests for Property CRM API
  *
  * Prerequisites:
  *   - The CRM API server must be running on port 3001
@@ -17,13 +17,13 @@ let adminToken: string;
 let salesToken: string;
 
 // IDs created during tests (for cleanup)
-let createdMallId: string;
+let createdPropertyId: string;
 let createdFloorId: string;
 let createdUnitId: string;
 
 // IDs from seed data (discovered at runtime)
-let seedMallId: string; // CPM - Central Plaza Mall
-let seedMall2Id: string; // SSC - Sunset Shopping Center
+let seedPropertyId: string; // CPM - Central Plaza Property
+let seedProperty2Id: string; // SSC - Sunset Shopping Center
 let seedFloorId: string; // Ground Floor of CPM (has units)
 let seedFloorB1Id: string; // Basement 1 of CPM (has units)
 
@@ -62,14 +62,14 @@ describe('Sprint 1 - Setup & Auth Endpoints', () => {
   test('POST /auth/login - admin login success', async () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }),
+      body: JSON.stringify({ email: 'admin@propertycrm.com', password: 'Admin@123' }),
     });
 
     expect(status).toBe(200);
     expect(data.data).toBeDefined();
     expect(data.data.accessToken).toBeTruthy();
     expect(data.data.user).toBeDefined();
-    expect(data.data.user.email).toBe('admin@mallcrm.com');
+    expect(data.data.user.email).toBe('admin@propertycrm.com');
     expect(data.data.user.role).toBe('Admin');
 
     adminToken = data.data.accessToken;
@@ -78,13 +78,13 @@ describe('Sprint 1 - Setup & Auth Endpoints', () => {
   test('POST /auth/login - sales login success', async () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'sales@mallcrm.com', password: 'Sales@123' }),
+      body: JSON.stringify({ email: 'sales@propertycrm.com', password: 'Sales@123' }),
     });
 
     expect(status).toBe(200);
     expect(data.data).toBeDefined();
     expect(data.data.accessToken).toBeTruthy();
-    expect(data.data.user.email).toBe('sales@mallcrm.com');
+    expect(data.data.user.email).toBe('sales@propertycrm.com');
     expect(data.data.user.role).toBe('Sales');
 
     salesToken = data.data.accessToken;
@@ -93,7 +93,7 @@ describe('Sprint 1 - Setup & Auth Endpoints', () => {
   test('POST /auth/login - wrong password returns 401', async () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'WrongPassword' }),
+      body: JSON.stringify({ email: 'admin@propertycrm.com', password: 'WrongPassword' }),
     });
 
     expect(status).toBe(401);
@@ -129,7 +129,7 @@ describe('Sprint 1 - Setup & Auth Endpoints', () => {
 
     expect(status).toBe(200);
     expect(data.data).toBeDefined();
-    expect(data.data.email).toBe('admin@mallcrm.com');
+    expect(data.data.email).toBe('admin@propertycrm.com');
     expect(data.data.role).toBe('Admin');
     expect(data.data.id).toBeTruthy();
     expect(data.data.createdAt).toBeTruthy();
@@ -153,11 +153,11 @@ describe('Sprint 1 - Setup & Auth Endpoints', () => {
   });
 });
 
-// ─── Malls CRUD ──────────────────────────────────────────────────────────────
+// ─── Properties CRUD ──────────────────────────────────────────────────────────────
 
-describe('Sprint 1 - Malls CRUD', () => {
-  test('GET /malls - lists all malls', async () => {
-    const { status, data } = await api('/malls', {
+describe('Sprint 1 - Properties CRUD', () => {
+  test('GET /properties - lists all properties', async () => {
+    const { status, data } = await api('/properties', {
       headers: authHeader(adminToken),
     });
 
@@ -170,7 +170,7 @@ describe('Sprint 1 - Malls CRUD', () => {
     const ssc = data.data.find((m: any) => m.code === 'SSC');
 
     expect(cpm).toBeDefined();
-    expect(cpm.name).toBe('Central Plaza Mall');
+    expect(cpm.name).toBe('Central Plaza Property');
     expect(cpm._count).toBeDefined();
     expect(cpm._count.floors).toBe(2);
     expect(cpm._count.units).toBe(3);
@@ -178,12 +178,12 @@ describe('Sprint 1 - Malls CRUD', () => {
     expect(ssc).toBeDefined();
     expect(ssc.name).toBe('Sunset Shopping Center');
 
-    seedMallId = cpm.id;
-    seedMall2Id = ssc.id;
+    seedPropertyId = cpm.id;
+    seedProperty2Id = ssc.id;
   });
 
-  test('GET /malls/:id - returns mall detail with floors and units', async () => {
-    const { status, data } = await api(`/malls/${seedMallId}`, {
+  test('GET /properties/:id - returns property detail with floors and units', async () => {
+    const { status, data } = await api(`/properties/${seedPropertyId}`, {
       headers: authHeader(adminToken),
     });
 
@@ -209,8 +209,8 @@ describe('Sprint 1 - Malls CRUD', () => {
     seedFloorB1Id = basementFloor.id;
   });
 
-  test('GET /malls/:id - nonexistent mall returns 404', async () => {
-    const { status, data } = await api('/malls/nonexistent-id', {
+  test('GET /properties/:id - nonexistent property returns 404', async () => {
+    const { status, data } = await api('/properties/nonexistent-id', {
       headers: authHeader(adminToken),
     });
 
@@ -218,12 +218,12 @@ describe('Sprint 1 - Malls CRUD', () => {
     expect(data.statusCode).toBe(404);
   });
 
-  test('POST /malls - creates a new mall', async () => {
-    const { status, data } = await api('/malls', {
+  test('POST /properties - creates a new property', async () => {
+    const { status, data } = await api('/properties', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        name: 'Test Integration Mall',
+        name: 'Test Integration Property',
         code: 'TIM',
         address: '789 Test Avenue',
         description: 'Created by integration tests',
@@ -237,15 +237,15 @@ describe('Sprint 1 - Malls CRUD', () => {
     expect(data.data.code).toBe('TIM');
     expect(data.data.hasFloors).toBe(true);
 
-    createdMallId = data.data.id;
+    createdPropertyId = data.data.id;
   });
 
-  test('POST /malls - duplicate code returns 409', async () => {
-    const { status, data } = await api('/malls', {
+  test('POST /properties - duplicate code returns 409', async () => {
+    const { status, data } = await api('/properties', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        name: 'Another Mall',
+        name: 'Another Property',
         code: 'TIM',
         address: '000 Duplicate Street',
       }),
@@ -256,38 +256,38 @@ describe('Sprint 1 - Malls CRUD', () => {
     expect(data.error).toContain('already exists');
   });
 
-  test('POST /malls - missing required fields returns 400', async () => {
-    const { status, data } = await api('/malls', {
+  test('POST /properties - missing required fields returns 400', async () => {
+    const { status, data } = await api('/properties', {
       method: 'POST',
       headers: authHeader(adminToken),
-      body: JSON.stringify({ name: 'Incomplete Mall' }),
+      body: JSON.stringify({ name: 'Incomplete Property' }),
     });
 
     expect(status).toBe(400);
     expect(data.statusCode).toBe(400);
   });
 
-  test('PATCH /malls/:id - updates mall fields', async () => {
-    const { status, data } = await api(`/malls/${createdMallId}`, {
+  test('PATCH /properties/:id - updates property fields', async () => {
+    const { status, data } = await api(`/properties/${createdPropertyId}`, {
       method: 'PATCH',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        name: 'Updated Test Mall',
+        name: 'Updated Test Property',
         description: 'Updated description',
       }),
     });
 
     expect(status).toBe(200);
     expect(data.data).toBeDefined();
-    expect(data.data.name).toBe('Updated Test Mall');
+    expect(data.data.name).toBe('Updated Test Property');
     expect(data.data.description).toBe('Updated description');
     // Code should remain unchanged
     expect(data.data.code).toBe('TIM');
   });
 
-  test('DELETE /malls/:id - with children returns 400', async () => {
+  test('DELETE /properties/:id - with children returns 400', async () => {
     // CPM has 2 floors and 3 units
-    const { status, data } = await api(`/malls/${seedMallId}`, {
+    const { status, data } = await api(`/properties/${seedPropertyId}`, {
       method: 'DELETE',
       headers: authHeader(adminToken),
     });
@@ -297,9 +297,9 @@ describe('Sprint 1 - Malls CRUD', () => {
     expect(data.error).toContain('Cannot delete');
   });
 
-  test('DELETE /malls/:id - without children succeeds (200)', async () => {
-    // createdMallId has no floors or units
-    const { status, data } = await api(`/malls/${createdMallId}`, {
+  test('DELETE /properties/:id - without children succeeds (200)', async () => {
+    // createdPropertyId has no floors or units
+    const { status, data } = await api(`/properties/${createdPropertyId}`, {
       method: 'DELETE',
       headers: authHeader(adminToken),
     });
@@ -307,11 +307,11 @@ describe('Sprint 1 - Malls CRUD', () => {
     expect(status).toBe(200);
     expect(data.data).toBeDefined();
     expect(data.data.deleted).toBe(true);
-    expect(data.data.id).toBe(createdMallId);
+    expect(data.data.id).toBe(createdPropertyId);
   });
 
-  test('DELETE /malls/:id - already deleted returns 404', async () => {
-    const { status, data } = await api(`/malls/${createdMallId}`, {
+  test('DELETE /properties/:id - already deleted returns 404', async () => {
+    const { status, data } = await api(`/properties/${createdPropertyId}`, {
       method: 'DELETE',
       headers: authHeader(adminToken),
     });
@@ -320,12 +320,12 @@ describe('Sprint 1 - Malls CRUD', () => {
     expect(data.statusCode).toBe(404);
   });
 
-  test('POST /malls - sales role forbidden (403)', async () => {
-    const { status, data } = await api('/malls', {
+  test('POST /properties - sales role forbidden (403)', async () => {
+    const { status, data } = await api('/properties', {
       method: 'POST',
       headers: authHeader(salesToken),
       body: JSON.stringify({
-        name: 'Forbidden Mall',
+        name: 'Forbidden Property',
         code: 'FBD',
         address: '000 No Access Street',
       }),
@@ -339,8 +339,8 @@ describe('Sprint 1 - Malls CRUD', () => {
 // ─── Floors CRUD ─────────────────────────────────────────────────────────────
 
 describe('Sprint 1 - Floors CRUD', () => {
-  test('GET /malls/:mallId/floors - lists floors by mall', async () => {
-    const { status, data } = await api(`/malls/${seedMallId}/floors`, {
+  test('GET /properties/:propertyId/floors - lists floors by property', async () => {
+    const { status, data } = await api(`/properties/${seedPropertyId}/floors`, {
       headers: authHeader(adminToken),
     });
 
@@ -355,8 +355,8 @@ describe('Sprint 1 - Floors CRUD', () => {
     expect(typeof data.data[0]._count.units).toBe('number');
   });
 
-  test('GET /malls/:mallId/floors - nonexistent mall returns 404', async () => {
-    const { status, data } = await api('/malls/nonexistent/floors', {
+  test('GET /properties/:propertyId/floors - nonexistent property returns 404', async () => {
+    const { status, data } = await api('/properties/nonexistent/floors', {
       headers: authHeader(adminToken),
     });
 
@@ -365,12 +365,12 @@ describe('Sprint 1 - Floors CRUD', () => {
   });
 
   test('POST /floors - creates a new floor', async () => {
-    // Create a floor in SSC (empty mall, no floors yet)
+    // Create a floor in SSC (empty property, no floors yet)
     const { status, data } = await api('/floors', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         name: 'Test Floor 2',
         floorNumber: 2,
       }),
@@ -381,7 +381,7 @@ describe('Sprint 1 - Floors CRUD', () => {
     expect(data.data.id).toBeTruthy();
     expect(data.data.name).toBe('Test Floor 2');
     expect(data.data.floorNumber).toBe(2);
-    expect(data.data.mallId).toBe(seedMall2Id);
+    expect(data.data.propertyId).toBe(seedProperty2Id);
 
     createdFloorId = data.data.id;
   });
@@ -392,7 +392,7 @@ describe('Sprint 1 - Floors CRUD', () => {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMallId,
+        propertyId: seedPropertyId,
         name: 'Duplicate Floor',
         floorNumber: 1,
       }),
@@ -403,27 +403,27 @@ describe('Sprint 1 - Floors CRUD', () => {
     expect(data.error).toContain('already exists');
   });
 
-  test('POST /floors - for hasFloors=false mall returns 400', async () => {
-    // First create a no-floors mall
-    const mallRes = await api('/malls', {
+  test('POST /floors - for hasFloors=false property returns 400', async () => {
+    // First create a no-floors property
+    const propertyRes = await api('/properties', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        name: 'No Floors Mall',
+        name: 'No Floors Property',
         code: 'NFM',
         address: '111 Flat Street',
         hasFloors: false,
       }),
     });
-    expect(mallRes.status).toBe(201);
-    const noFloorsMallId = mallRes.data.data.id;
+    expect(propertyRes.status).toBe(201);
+    const noFloorsMallId = propertyRes.data.data.id;
 
-    // Try creating a floor in this mall
+    // Try creating a floor in this property
     const { status, data } = await api('/floors', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: noFloorsMallId,
+        propertyId: noFloorsMallId,
         name: 'Should Fail',
         floorNumber: 1,
       }),
@@ -433,8 +433,8 @@ describe('Sprint 1 - Floors CRUD', () => {
     expect(data.statusCode).toBe(400);
     expect(data.error).toContain('does not support floors');
 
-    // Cleanup: delete the no-floors mall
-    await api(`/malls/${noFloorsMallId}`, {
+    // Cleanup: delete the no-floors property
+    await api(`/properties/${noFloorsMallId}`, {
       method: 'DELETE',
       headers: authHeader(adminToken),
     });
@@ -491,12 +491,12 @@ describe('Sprint 1 - Floors CRUD', () => {
     expect(data.statusCode).toBe(404);
   });
 
-  test('POST /floors - nonexistent mall returns 404', async () => {
+  test('POST /floors - nonexistent property returns 404', async () => {
     const { status, data } = await api('/floors', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: 'nonexistent-mall-id',
+        propertyId: 'nonexistent-property-id',
         name: 'Orphan Floor',
         floorNumber: 1,
       }),
@@ -511,7 +511,7 @@ describe('Sprint 1 - Floors CRUD', () => {
       method: 'POST',
       headers: authHeader(salesToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         name: 'Forbidden Floor',
         floorNumber: 10,
       }),
@@ -534,16 +534,16 @@ describe('Sprint 1 - Units CRUD', () => {
     expect(Array.isArray(data.data)).toBe(true);
     expect(data.data.length).toBeGreaterThanOrEqual(3);
 
-    // Each unit includes mall and floor relations
+    // Each unit includes property and floor relations
     const unit = data.data[0];
-    expect(unit.mall).toBeDefined();
-    expect(unit.mall.name).toBeTruthy();
+    expect(unit.property).toBeDefined();
+    expect(unit.property.name).toBeTruthy();
     expect(unit.floor).toBeDefined();
   });
 
-  test('GET /units?mallId= - filters by mall', async () => {
+  test('GET /units?propertyId= - filters by property', async () => {
     const { status, data } = await api(
-      `/units?mallId=${seedMallId}`,
+      `/units?propertyId=${seedPropertyId}`,
       { headers: authHeader(adminToken) },
     );
 
@@ -552,7 +552,7 @@ describe('Sprint 1 - Units CRUD', () => {
     expect(data.data.length).toBe(3);
     // All units should belong to CPM
     for (const unit of data.data) {
-      expect(unit.mallId).toBe(seedMallId);
+      expect(unit.propertyId).toBe(seedPropertyId);
     }
   });
 
@@ -584,23 +584,23 @@ describe('Sprint 1 - Units CRUD', () => {
     }
   });
 
-  test('GET /units?mallId=&status= - combined filters', async () => {
+  test('GET /units?propertyId=&status= - combined filters', async () => {
     const { status, data } = await api(
-      `/units?mallId=${seedMallId}&status=Available`,
+      `/units?propertyId=${seedPropertyId}&status=Available`,
       { headers: authHeader(adminToken) },
     );
 
     expect(status).toBe(200);
     expect(Array.isArray(data.data)).toBe(true);
     for (const unit of data.data) {
-      expect(unit.mallId).toBe(seedMallId);
+      expect(unit.propertyId).toBe(seedPropertyId);
       expect(unit.status).toBe('Available');
     }
   });
 
   test('GET /units/:id - returns unit detail', async () => {
     // First find a unit ID from the list
-    const listRes = await api(`/units?mallId=${seedMallId}`, {
+    const listRes = await api(`/units?propertyId=${seedPropertyId}`, {
       headers: authHeader(adminToken),
     });
     const firstUnitId = listRes.data.data[0].id;
@@ -612,7 +612,7 @@ describe('Sprint 1 - Units CRUD', () => {
     expect(status).toBe(200);
     expect(data.data).toBeDefined();
     expect(data.data.id).toBe(firstUnitId);
-    expect(data.data.mall).toBeDefined();
+    expect(data.data.property).toBeDefined();
     expect(data.data.floor).toBeDefined();
     expect(data.data.unitCode).toBeTruthy();
     expect(data.data.internalArea).toBeGreaterThanOrEqual(0);
@@ -633,7 +633,7 @@ describe('Sprint 1 - Units CRUD', () => {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: null,
         unitName: 'Test Integration Unit',
         unitNumber: 'T-001',
@@ -655,21 +655,21 @@ describe('Sprint 1 - Units CRUD', () => {
     expect(data.data).toBeDefined();
     expect(data.data.id).toBeTruthy();
     expect(data.data.unitCode).toBe('SSC-T-001');
-    expect(data.data.mallId).toBe(seedMall2Id);
+    expect(data.data.propertyId).toBe(seedProperty2Id);
     expect(data.data.floorId).toBeNull();
     expect(data.data.internalArea).toBe(100.5);
-    expect(data.data.mall).toBeDefined();
-    expect(data.data.mall.code).toBe('SSC');
+    expect(data.data.property).toBeDefined();
+    expect(data.data.property.code).toBe('SSC');
 
     createdUnitId = data.data.id;
   });
 
-  test('POST /units - duplicate code in same mall returns 409', async () => {
+  test('POST /units - duplicate code in same property returns 409', async () => {
     const { status, data } = await api('/units', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: null,
         unitName: 'Duplicate Code Unit',
         unitNumber: 'T-002',
@@ -697,7 +697,7 @@ describe('Sprint 1 - Units CRUD', () => {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: null,
         unitName: 'Negative Area Unit',
         unitNumber: 'T-003',
@@ -724,7 +724,7 @@ describe('Sprint 1 - Units CRUD', () => {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: null,
         unitName: 'Negative Rent Unit',
         unitNumber: 'T-004',
@@ -751,7 +751,7 @@ describe('Sprint 1 - Units CRUD', () => {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: null,
         unitName: 'Bad Status Unit',
         unitNumber: 'T-005',
@@ -773,13 +773,13 @@ describe('Sprint 1 - Units CRUD', () => {
     expect(data.statusCode).toBe(400);
   });
 
-  test('POST /units - floor/mall mismatch returns 400', async () => {
-    // Use a floor from CPM but specify SSC as the mall
+  test('POST /units - floor/property mismatch returns 400', async () => {
+    // Use a floor from CPM but specify SSC as the property
     const { status, data } = await api('/units', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: seedFloorId, // This floor belongs to CPM, not SSC
         unitName: 'Mismatched Unit',
         unitNumber: 'T-006',
@@ -802,12 +802,12 @@ describe('Sprint 1 - Units CRUD', () => {
     expect(data.error).toContain('does not belong to');
   });
 
-  test('POST /units - nonexistent mall returns 404', async () => {
+  test('POST /units - nonexistent property returns 404', async () => {
     const { status, data } = await api('/units', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: 'nonexistent-mall',
+        propertyId: 'nonexistent-property',
         floorId: null,
         unitName: 'Orphan Unit',
         unitNumber: 'T-007',
@@ -834,7 +834,7 @@ describe('Sprint 1 - Units CRUD', () => {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: 'nonexistent-floor',
         unitName: 'Bad Floor Unit',
         unitNumber: 'T-008',
@@ -856,26 +856,26 @@ describe('Sprint 1 - Units CRUD', () => {
     expect(data.statusCode).toBe(404);
   });
 
-  test('POST /units - floorId in hasFloors=false mall returns 400', async () => {
-    // Create a no-floors mall
-    const mallRes = await api('/malls', {
+  test('POST /units - floorId in hasFloors=false property returns 400', async () => {
+    // Create a no-floors property
+    const propertyRes = await api('/properties', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        name: 'No Floors Unit Mall',
+        name: 'No Floors Unit Property',
         code: 'NFUM',
         address: '222 No Floor Street',
         hasFloors: false,
       }),
     });
-    expect(mallRes.status).toBe(201);
-    const noFloorsMallId = mallRes.data.data.id;
+    expect(propertyRes.status).toBe(201);
+    const noFloorsMallId = propertyRes.data.data.id;
 
     const { status, data } = await api('/units', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: noFloorsMallId,
+        propertyId: noFloorsMallId,
         floorId: seedFloorId, // floor from CPM
         unitName: 'Bad Combo Unit',
         unitNumber: 'T-009',
@@ -898,7 +898,7 @@ describe('Sprint 1 - Units CRUD', () => {
     expect(data.error).toContain('does not support floors');
 
     // Cleanup
-    await api(`/malls/${noFloorsMallId}`, {
+    await api(`/properties/${noFloorsMallId}`, {
       method: 'DELETE',
       headers: authHeader(adminToken),
     });
@@ -926,13 +926,13 @@ describe('Sprint 1 - Units CRUD', () => {
 
   test('PATCH /units/:id - update unitCode to duplicate returns 409', async () => {
     // Get a seed unit code from CPM, then try to set createdUnitId to that code
-    // within the same mall (seedMall2Id). But we need a different unit in SSC first.
-    // Instead, let's test within the same mall by first creating another unit.
+    // within the same property (seedProperty2Id). But we need a different unit in SSC first.
+    // Instead, let's test within the same property by first creating another unit.
     const createRes = await api('/units', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: null,
         unitName: 'Code Conflict Helper',
         unitNumber: 'T-010',
@@ -957,7 +957,7 @@ describe('Sprint 1 - Units CRUD', () => {
       method: 'PATCH',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        unitCode: 'SSC-T-001', // same mall, already used by createdUnitId
+        unitCode: 'SSC-T-001', // same property, already used by createdUnitId
       }),
     });
 
@@ -999,7 +999,7 @@ describe('Sprint 1 - Units CRUD', () => {
       method: 'POST',
       headers: authHeader(salesToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: null,
         unitName: 'Forbidden Unit',
         unitNumber: 'T-099',
@@ -1025,7 +1025,7 @@ describe('Sprint 1 - Units CRUD', () => {
 // ─── Edge Cases & Data Integrity ────────────────────────────────────────────
 
 describe('Sprint 1 - Edge Cases & Data Integrity', () => {
-  test('GET /units - no filters returns all units across malls', async () => {
+  test('GET /units - no filters returns all units across properties', async () => {
     const { status, data } = await api('/units', {
       headers: authHeader(adminToken),
     });
@@ -1037,9 +1037,9 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
     expect(data.data.length).toBeGreaterThanOrEqual(3);
   });
 
-  test('GET /units?mallId= - empty mall returns empty array', async () => {
+  test('GET /units?propertyId= - empty property returns empty array', async () => {
     const { status, data } = await api(
-      `/units?mallId=${seedMall2Id}`,
+      `/units?propertyId=${seedProperty2Id}`,
       { headers: authHeader(adminToken) },
     );
 
@@ -1048,10 +1048,10 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
     expect(data.data.length).toBe(0);
   });
 
-  test('GET /malls/:mallId/floors - empty mall returns empty array', async () => {
+  test('GET /properties/:propertyId/floors - empty property returns empty array', async () => {
     // SSC should have no floors now (we deleted the test floor)
     const { status, data } = await api(
-      `/malls/${seedMall2Id}/floors`,
+      `/properties/${seedProperty2Id}/floors`,
       { headers: authHeader(adminToken) },
     );
 
@@ -1069,8 +1069,8 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
     expect(Array.isArray(data.data)).toBe(true);
   });
 
-  test('GET /malls - sales can read malls (200)', async () => {
-    const { status, data } = await api('/malls', {
+  test('GET /properties - sales can read properties (200)', async () => {
+    const { status, data } = await api('/properties', {
       headers: authHeader(salesToken),
     });
 
@@ -1078,9 +1078,9 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
     expect(Array.isArray(data.data)).toBe(true);
   });
 
-  test('GET /malls/:mallId/floors - sales can read floors (200)', async () => {
+  test('GET /properties/:propertyId/floors - sales can read floors (200)', async () => {
     const { status, data } = await api(
-      `/malls/${seedMallId}/floors`,
+      `/properties/${seedPropertyId}/floors`,
       { headers: authHeader(salesToken) },
     );
 
@@ -1088,8 +1088,8 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
     expect(Array.isArray(data.data)).toBe(true);
   });
 
-  test('PATCH /malls/:id - sales role forbidden (403)', async () => {
-    const { status, data } = await api(`/malls/${seedMallId}`, {
+  test('PATCH /properties/:id - sales role forbidden (403)', async () => {
+    const { status, data } = await api(`/properties/${seedPropertyId}`, {
       method: 'PATCH',
       headers: authHeader(salesToken),
       body: JSON.stringify({ name: 'Hacked!' }),
@@ -1099,8 +1099,8 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
     expect(data.statusCode).toBe(403);
   });
 
-  test('DELETE /malls/:id - sales role forbidden (403)', async () => {
-    const { status, data } = await api(`/malls/${seedMall2Id}`, {
+  test('DELETE /properties/:id - sales role forbidden (403)', async () => {
+    const { status, data } = await api(`/properties/${seedProperty2Id}`, {
       method: 'DELETE',
       headers: authHeader(salesToken),
     });
@@ -1132,7 +1132,7 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
 
   test('PATCH /units/:id - sales role forbidden (403)', async () => {
     // Need a valid unit ID - get from list
-    const listRes = await api(`/units?mallId=${seedMallId}`, {
+    const listRes = await api(`/units?propertyId=${seedPropertyId}`, {
       headers: authHeader(adminToken),
     });
     const unitId = listRes.data.data[0].id;
@@ -1149,7 +1149,7 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
 
   test('DELETE /units/:id - sales role forbidden (403)', async () => {
     // Need a valid unit ID
-    const listRes = await api(`/units?mallId=${seedMallId}`, {
+    const listRes = await api(`/units?propertyId=${seedPropertyId}`, {
       headers: authHeader(adminToken),
     });
     const unitId = listRes.data.data[0].id;
@@ -1178,16 +1178,16 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
     }
   });
 
-  test('POST /units - same code in different malls is allowed', async () => {
+  test('POST /units - same code in different properties is allowed', async () => {
     // CPM has unit 'CPM-GF-001'. Create a unit in SSC with same unitCode.
     // Actually, let's use a code that exists in CPM but not SSC
     const { status, data } = await api('/units', {
       method: 'POST',
       headers: authHeader(adminToken),
       body: JSON.stringify({
-        mallId: seedMall2Id,
+        propertyId: seedProperty2Id,
         floorId: null,
-        unitName: 'Cross Mall Same Code',
+        unitName: 'Cross Property Same Code',
         unitNumber: 'CM-001',
         unitCode: 'CPM-GF-001', // same code as existing unit in CPM
         internalArea: 50,
@@ -1203,7 +1203,7 @@ describe('Sprint 1 - Edge Cases & Data Integrity', () => {
       }),
     });
 
-    // This should succeed because unitCode uniqueness is scoped to mallId
+    // This should succeed because unitCode uniqueness is scoped to propertyId
     expect(status).toBe(201);
     expect(data.data).toBeDefined();
     const newUnitId = data.data.id;

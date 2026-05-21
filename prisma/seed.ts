@@ -9,11 +9,11 @@ async function seed() {
   const hashedPassword = await bcrypt.hash('Admin@123', 10);
 
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@mallcrm.com' },
+    where: { email: 'admin@propertycrm.com' },
     update: {},
     create: {
       name: 'System Admin',
-      email: 'admin@mallcrm.com',
+      email: 'admin@propertycrm.com',
       passwordHash: hashedPassword,
       role: 'Admin',
     },
@@ -21,10 +21,10 @@ async function seed() {
 
   console.log(`Admin user created: ${admin.email}`);
 
-  // Create sample malls
-  const mall1 = await prisma.mall.create({
+  // Create sample properties
+  const property1 = await prisma.property.create({
     data: {
-      name: 'City Center Mall',
+      name: 'City Center Property',
       code: 'CCM',
       address: '123 Main Street, Downtown',
       description: 'Premium shopping destination in the city center',
@@ -32,7 +32,7 @@ async function seed() {
     },
   });
 
-  const mall2 = await prisma.mall.create({
+  const property2 = await prisma.property.create({
     data: {
       name: 'Riverside Plaza',
       code: 'RSP',
@@ -42,12 +42,12 @@ async function seed() {
     },
   });
 
-  console.log(`Created malls: ${mall1.name}, ${mall2.name}`);
+  console.log(`Created properties: ${property1.name}, ${property2.name}`);
 
-  // Create floors for mall1
+  // Create floors for property1
   const floor1 = await prisma.floor.create({
     data: {
-      mallId: mall1.id,
+      propertyId: property1.id,
       name: 'Ground Floor',
       floorNumber: 0,
     },
@@ -55,19 +55,19 @@ async function seed() {
 
   const floor2 = await prisma.floor.create({
     data: {
-      mallId: mall1.id,
+      propertyId: property1.id,
       name: 'First Floor',
       floorNumber: 1,
     },
   });
 
-  console.log(`Created floors for ${mall1.name}: Ground, First`);
+  console.log(`Created floors for ${property1.name}: Ground, First`);
 
   // Create sample units
   await prisma.unit.createMany({
     data: [
       {
-        mallId: mall1.id,
+        propertyId: property1.id,
         floorId: floor1.id,
         unitName: 'Food Court Main',
         unitNumber: 'GF-001',
@@ -84,7 +84,7 @@ async function seed() {
         status: 'Available',
       },
       {
-        mallId: mall1.id,
+        propertyId: property1.id,
         floorId: floor1.id,
         unitName: 'Retail Store A',
         unitNumber: 'GF-002',
@@ -101,7 +101,7 @@ async function seed() {
         status: 'Contracted',
       },
       {
-        mallId: mall1.id,
+        propertyId: property1.id,
         floorId: floor2.id,
         unitName: 'Fashion Boutique',
         unitNumber: '1F-001',
@@ -125,11 +125,11 @@ async function seed() {
   // Create a sample user for other roles
   const salesHashedPassword = await bcrypt.hash('Sales@123', 10);
   const salesUser = await prisma.user.upsert({
-    where: { email: 'sales@mallcrm.com' },
+    where: { email: 'sales@propertycrm.com' },
     update: {},
     create: {
       name: 'Sales User',
-      email: 'sales@mallcrm.com',
+      email: 'sales@propertycrm.com',
       passwordHash: salesHashedPassword,
       role: 'Sales',
     },
@@ -138,8 +138,8 @@ async function seed() {
 
   console.log('\nSeeding complete!');
   console.log('---');
-  console.log('Admin login: admin@mallcrm.com / Admin@123');
-  console.log('Sales login: sales@mallcrm.com / Sales@123');
+  console.log('Admin login: admin@propertycrm.com / Admin@123');
+  console.log('Sales login: sales@propertycrm.com / Sales@123');
 }
 
 seed()

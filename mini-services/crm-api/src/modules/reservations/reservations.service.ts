@@ -98,7 +98,7 @@ export class ReservationsService {
           include: {
             unit: {
               include: {
-                mall: { select: { id: true, name: true, code: true } },
+                property: { select: { id: true, name: true, code: true } },
                 floor: { select: { id: true, name: true, floorNumber: true } },
               },
             },
@@ -126,7 +126,7 @@ export class ReservationsService {
           include: {
             unit: {
               include: {
-                mall: { select: { id: true, name: true, code: true } },
+                property: { select: { id: true, name: true, code: true } },
                 floor: { select: { id: true, name: true, floorNumber: true } },
               },
             },
@@ -211,7 +211,7 @@ export class ReservationsService {
             include: {
               unit: {
                 include: {
-                  mall: { select: { id: true, name: true, code: true } },
+                  property: { select: { id: true, name: true, code: true } },
                   floor: { select: { id: true, name: true, floorNumber: true } },
                 },
               },
@@ -312,7 +312,7 @@ export class ReservationsService {
             include: {
               unit: {
                 include: {
-                  mall: { select: { id: true, name: true, code: true } },
+                  property: { select: { id: true, name: true, code: true } },
                   floor: { select: { id: true, name: true, floorNumber: true } },
                 },
               },
@@ -334,27 +334,51 @@ export class ReservationsService {
       );
     }
 
-    return this.prisma.reservation.update({
-      where: { id },
-      data: { status: 'cancelled' },
-      include: {
-        lead: {
-          select: { id: true, name: true, phone: true },
-        },
-        creator: {
-          select: { id: true, name: true, email: true, role: true },
-        },
-        units: {
-          include: {
-            unit: {
-              include: {
-                mall: { select: { id: true, name: true, code: true } },
-                floor: { select: { id: true, name: true, floorNumber: true } },
+    if (reservation.status === 'converted') {
+      throw new BadRequestException(
+        `Reservation "${reservation.reservationNumber}" has already been converted and cannot be cancelled`,
+      );
+    }
+
+    if (reservation.status === 'expired') {
+      throw new BadRequestException(
+        `Reservation "${reservation.reservationNumber}" has expired and cannot be cancelled`,
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.reservation.update({
+        where: { id },
+        data: { status: 'cancelled' },
+        include: {
+          lead: {
+            select: { id: true, name: true, phone: true },
+          },
+          creator: {
+            select: { id: true, name: true, email: true, role: true },
+          },
+          units: {
+            include: {
+              unit: {
+                include: {
+                  property: { select: { id: true, name: true, code: true } },
+                  floor: { select: { id: true, name: true, floorNumber: true } },
+                },
               },
             },
           },
         },
-      },
+      });
+
+      const unitIds = reservation.units.map((ru) => ru.unitId);
+      if (unitIds.length > 0) {
+        await tx.unit.updateMany({
+          where: { id: { in: unitIds }, status: 'Hold' },
+          data: { status: 'Available' },
+        });
+      }
+
+      return updated;
     });
   }
 
@@ -549,7 +573,7 @@ export class ReservationsService {
             include: {
               unit: {
                 include: {
-                  mall: { select: { id: true, name: true, code: true } },
+                  property: { select: { id: true, name: true, code: true } },
                   floor: { select: { id: true, name: true, floorNumber: true } },
                 },
               },

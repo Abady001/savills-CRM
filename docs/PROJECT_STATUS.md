@@ -1,4 +1,4 @@
-# Project Status — Mall CRM MVP
+# Project Status — Property CRM MVP
 
 ## Roadmap
 

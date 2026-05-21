@@ -3,7 +3,7 @@ import { IsString, IsNotEmpty, IsInt, Min } from 'class-validator';
 export class CreateFloorDto {
   @IsString()
   @IsNotEmpty()
-  mallId!: string;
+  propertyId!: string;
 
   @IsString()
   @IsNotEmpty()

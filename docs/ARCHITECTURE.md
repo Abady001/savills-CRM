@@ -1,4 +1,4 @@
-# Architecture — Mall CRM
+# Architecture — Property CRM
 
 ## Overview
 
@@ -19,7 +19,7 @@ Browser → Caddy (port 80/443) → Next.js (port 3000)
 ### Route Groups
 - `(auth)/login/` — Public login page
 - `(crm)/` — Protected CRM application (9 module pages)
-- `/` — Root redirect (→ `/malls` if auth, → `/login` if not)
+- `/` — Root redirect (→ `/properties` if auth, → `/login` if not)
 
 ### State Management
 - `src/stores/auth.ts` — Zustand store for auth (JWT token in localStorage)
@@ -72,11 +72,11 @@ Browser → Caddy (port 80/443) → Next.js (port 3000)
 **Production:** PostgreSQL (switch `provider` and add `@default(uuid())` to IDs)
 
 ### 14 Models
-User, Mall, Floor, Unit, Lead, LeadUnitInterest, Reservation, ReservationUnit, Client, Contract, ContractUnit, ContractPaymentSchedule, Approval, FloorPlan, FloorPlanUnit
+User, Property, Floor, Unit, Lead, LeadUnitInterest, Reservation, ReservationUnit, Client, Contract, ContractUnit, ContractPaymentSchedule, Approval, FloorPlan, FloorPlanUnit
 
 ### Key Constraints
-- `@@unique([mallId, unitCode])` — Unit code unique per mall
-- `@@unique([mallId, floorNumber])` — Floor number unique per mall
+- `@@unique([propertyId, unitCode])` — Unit code unique per property
+- `@@unique([propertyId, floorNumber])` — Floor number unique per property
 - `@@unique([leadId])` — One client per lead
 - `@@unique([reservationId])` — One contract per reservation
 - `@@unique([leadId, unitId])` — No duplicate interests
@@ -88,7 +88,7 @@ User, Mall, Floor, Unit, Lead, LeadUnitInterest, Reservation, ReservationUnit, C
 |--------|------|-------------|
 | AuthModule | `common/auth/` | Login, profile, user list |
 | UploadModule | `common/upload/` | Empty placeholder |
-| MallsModule | `modules/malls/` | Mall CRUD |
+| PropertiesModule | `modules/properties/` | Property CRUD |
 | FloorsModule | `modules/floors/` | Floor CRUD |
 | UnitsModule | `modules/units/` | Unit CRUD, search, filters |
 | LeadsModule | `modules/leads/` | Lead CRUD, interests, lead→client conversion |

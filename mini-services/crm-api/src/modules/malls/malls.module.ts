@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { MallsController } from './malls.controller';
-import { MallsService } from './malls.service';
+import { PropertiesController } from './properties.controller';
+import { PropertiesService } from './properties.service';
 
 @Module({
-  controllers: [MallsController],
-  providers: [MallsService],
-  exports: [MallsService],
+  controllers: [PropertiesController],
+  providers: [PropertiesService],
+  exports: [PropertiesService],
 })
-export class MallsModule {}
+export class PropertiesModule {}

@@ -1,4 +1,4 @@
-# API Overview — Mall CRM
+# API Overview — Property CRM
 
 ## Response Convention
 
@@ -16,21 +16,21 @@ All endpoints return:
 | GET | `/auth/me` | Yes | Any | Get current user profile |
 | GET | `/users` | Yes | Any | List all users (id, name, email, role) |
 
-### Malls
+### Properties
 
 | Method | Route | Roles | Description |
 |--------|-------|-------|-------------|
-| GET | `/malls` | Any | List all malls |
-| POST | `/malls` | Admin | Create mall |
-| GET | `/malls/:id` | Any | Get mall detail |
-| PATCH | `/malls/:id` | Admin | Update mall |
-| DELETE | `/malls/:id` | Admin | Delete mall |
+| GET | `/properties` | Any | List all properties |
+| POST | `/properties` | Admin | Create property |
+| GET | `/properties/:id` | Any | Get property detail |
+| PATCH | `/properties/:id` | Admin | Update property |
+| DELETE | `/properties/:id` | Admin | Delete property |
 
 ### Floors
 
 | Method | Route | Roles | Description |
 |--------|-------|-------|-------------|
-| GET | `/malls/:mallId/floors` | Any | List floors for mall |
+| GET | `/properties/:propertyId/floors` | Any | List floors for property |
 | POST | `/floors` | Admin | Create floor |
 | PATCH | `/floors/:id` | Admin | Update floor |
 | DELETE | `/floors/:id` | Admin | Delete floor |
@@ -39,7 +39,7 @@ All endpoints return:
 
 | Method | Route | Roles | Description |
 |--------|-------|-------|-------------|
-| GET | `/units` | Any | List units (query: search, mallId, floorId, status) |
+| GET | `/units` | Any | List units (query: search, propertyId, floorId, status) |
 | POST | `/units` | Admin | Create unit |
 | GET | `/units/:id` | Any | Get unit detail |
 | PATCH | `/units/:id` | Admin | Update unit |
@@ -118,7 +118,7 @@ Note: `PATCH /contracts/payment-schedules/:id` also exists as a backward-compati
 
 | Method | Route | Roles | Description |
 |--------|-------|-------|-------------|
-| GET | `/floor-plans` | Any | List plans (query: mallId, floorId) |
+| GET | `/floor-plans` | Any | List plans (query: propertyId, floorId) |
 | POST | `/floor-plans` | Admin | Create plan |
 | GET | `/floor-plans/:id` | Any | Get plan with mappings |
 | PATCH | `/floor-plans/:id` | Admin | Update plan |

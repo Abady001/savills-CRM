@@ -2,7 +2,7 @@ import { IsString, IsOptional, IsBoolean } from 'class-validator';
 
 export class CreateFloorPlanDto {
   @IsString()
-  mallId: string;
+  propertyId: string;
 
   @IsOptional()
   @IsString()

@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  Res,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -16,17 +17,24 @@ import { UpdateFloorDto } from './dto/update-floor.dto';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/auth/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { Role } from '../../common/auth/types';
 
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class FloorsController {
   constructor(private readonly floorsService: FloorsService) {}
 
-  @Get('malls/:mallId/floors')
-  async findByMall(@Param('mallId') mallId: string) {
-    const floors = await this.floorsService.findByMall(mallId);
+  @Get('properties/:propertyId/floors')
+  async findByProperty(@Param('propertyId') propertyId: string) {
+    const floors = await this.floorsService.findByProperty(propertyId);
     return { data: floors };
+  }
+
+  @Get('floors/export')
+  async exportCsv(@Res() res: any) {
+    const csv = await this.floorsService.exportCsv();
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=floors.csv');
+    res.send(csv);
   }
 
   @Post('floors')

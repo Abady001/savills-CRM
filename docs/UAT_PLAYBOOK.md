@@ -1,10 +1,10 @@
-# UAT Playbook — Mall CRM MVP
+# UAT Playbook — Property CRM MVP
 
 ## Objective
-Validate that the Mall CRM MVP functions as a coherent product across all implemented business workflows.
+Validate that the Property CRM MVP functions as a coherent product across all implemented business workflows.
 
 ## Who Should Test
-- Business stakeholders (mall operations, leasing managers)
+- Business stakeholders (property operations, leasing managers)
 - Product owners
 - QA reviewers
 - Technical leads
@@ -13,11 +13,11 @@ Validate that the Mall CRM MVP functions as a coherent product across all implem
 
 | Role | Email | Password | Use For |
 |------|-------|----------|---------|
-| Admin | admin@mallcrm.com | Admin@123 | Full system access |
-| Sales | sales@mallcrm.com | Sales@123 | Day-to-day CRM operations |
-| Sales Manager | salesmgr@mallcrm.com | SalesMgr@123 | Sales oversight + approvals |
-| Finance | finance@mallcrm.com | Finance@123 | Payment updates + finance approvals |
-| Viewer | viewer@mallcrm.com | Viewer@123 | Read-only verification |
+| Admin | admin@propertycrm.com | Admin@123 | Full system access |
+| Sales | sales@propertycrm.com | Sales@123 | Day-to-day CRM operations |
+| Sales Manager | salesmgr@propertycrm.com | SalesMgr@123 | Sales oversight + approvals |
+| Finance | finance@propertycrm.com | Finance@123 | Payment updates + finance approvals |
+| Viewer | viewer@propertycrm.com | Viewer@123 | Read-only verification |
 
 ## UAT Checklist
 
@@ -34,18 +34,18 @@ Validate that the Mall CRM MVP functions as a coherent product across all implem
 - [ ] Pending approvals shows data or empty state
 - [ ] Refresh button reloads data
 
-### 3. Inventory — Malls, Floors, Units (Login as Admin)
-- [ ] View malls list
-- [ ] Create a new mall with required fields
-- [ ] Open mall detail → add a floor
+### 3. Inventory — Properties, Floors, Units (Login as Admin)
+- [ ] View properties list
+- [ ] Create a new property with required fields
+- [ ] Open property detail → add a floor
 - [ ] Add units with commercial fields (areas, prices, marketing %, insurance)
 - [ ] Search units by code/name
-- [ ] Filter units by mall, floor, status
-- [ ] Try to create duplicate mall code → error
+- [ ] Filter units by property, floor, status
+- [ ] Try to create duplicate property code → error
 - [ ] Try to create unit with negative area → validation error
 
 ### 4. Inventory — Read-Only (Login as Viewer/Sales)
-- [ ] Can view malls, floors, units
+- [ ] Can view properties, floors, units
 - [ ] Cannot see Create/Edit/Delete buttons
 
 ### 5. Leads (Login as Sales)
@@ -107,11 +107,11 @@ Validate that the Mall CRM MVP functions as a coherent product across all implem
 - [ ] Login as Sales → try activate → 403 error
 
 ### 13. Floor Plans (Login as Admin)
-- [ ] Create a floor plan for a mall
+- [ ] Create a floor plan for a property
 - [ ] Create another version → verify version increments
 - [ ] Toggle active → verify only one active per context
 - [ ] Map units to plan
-- [ ] Try mapping unit from different mall → error
+- [ ] Try mapping unit from different property → error
 - [ ] View plan detail with overlays
 
 ### 14. Plan-Based Unit Selection (Login as Sales)

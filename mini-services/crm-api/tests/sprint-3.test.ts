@@ -1,5 +1,5 @@
 /**
- * Sprint 3 - Integration Tests for Mall CRM API
+ * Sprint 3 - Integration Tests for Property CRM API
  *
  * Tests for:
  *   - Clients CRUD (create, read, update, delete, search, filter)
@@ -113,7 +113,7 @@ describe('Sprint 3 - Setup', () => {
   test('Login as admin', async () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }),
+      body: JSON.stringify({ email: 'admin@propertycrm.com', password: 'Admin@123' }),
     });
     expect(status).toBe(200);
     adminToken = data.data.accessToken;
@@ -122,7 +122,7 @@ describe('Sprint 3 - Setup', () => {
   test('Login as sales', async () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'sales@mallcrm.com', password: 'Sales@123' }),
+      body: JSON.stringify({ email: 'sales@propertycrm.com', password: 'Sales@123' }),
     });
     expect(status).toBe(200);
     salesToken = data.data.accessToken;
@@ -131,7 +131,7 @@ describe('Sprint 3 - Setup', () => {
   test('Login as sales manager', async () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'salesmgr@mallcrm.com', password: 'SalesMgr@123' }),
+      body: JSON.stringify({ email: 'salesmgr@propertycrm.com', password: 'SalesMgr@123' }),
     });
     expect(status).toBe(200);
     salesMgrToken = data.data.accessToken;
@@ -140,7 +140,7 @@ describe('Sprint 3 - Setup', () => {
   test('Login as viewer', async () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'viewer@mallcrm.com', password: 'Viewer@123' }),
+      body: JSON.stringify({ email: 'viewer@propertycrm.com', password: 'Viewer@123' }),
     });
     expect(status).toBe(200);
     expect(data.data.accessToken).toBeTruthy();

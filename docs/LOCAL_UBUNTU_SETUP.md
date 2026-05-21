@@ -9,8 +9,8 @@
 ## Clone the Project
 
 ```bash
-git clone <repository-url> mall-crm
-cd mall-crm
+git clone <repository-url> property-crm
+cd property-crm
 ```
 
 ## Install Dependencies
@@ -28,22 +28,34 @@ cd ../..
 ## Environment Configuration
 
 ### Backend
-The backend already has a `.env` file at `mini-services/crm-api/.env`:
-```
-CRM_DATABASE_URL=file:./prisma/dev.db
-JWT_SECRET=mallcrm-super-secret-key-2024
-JWT_EXPIRATION=24h
-PORT=3001
+Create `mini-services/crm-api/.env` from the provided example:
+
+```bash
+cp mini-services/crm-api/.env.example mini-services/crm-api/.env
 ```
 
-**Do NOT change `CRM_DATABASE_URL`** for local development (SQLite).
+The default values work for local SQLite development. Do not change `CRM_DATABASE_URL` for local dev.
 
-### Frontend
-The root `.env` is unused by the CRM app. The frontend uses `NEXT_PUBLIC_API_URL` to determine transport mode:
-- **Not set** (default): Routes through Caddy sandbox gateway with `?XTransformPort=3001`
-- **Set to URL** (e.g., `https://api.mallcrm.com`): Direct connection to backend (production)
+### Frontend — choose one transport mode
 
-For local development with both services running, leave `NEXT_PUBLIC_API_URL` unset.
+**Option A — Direct access (recommended for local Ubuntu without Caddy)**
+
+Create a `.env.local` at the project root:
+
+```bash
+echo "NEXT_PUBLIC_API_URL=http://localhost:3001" > .env.local
+```
+
+Then access the app at `http://localhost:3000`.
+
+**Option B — Caddy sandbox gateway**
+
+Leave `NEXT_PUBLIC_API_URL` unset (no `.env.local` needed). The frontend will append
+`?XTransformPort=3001` to all API calls and Caddy will route them to the backend.
+Access the app at `http://localhost:81`.
+
+> **Note:** Option A is the straightforward choice for a plain Ubuntu local setup.
+> Option B requires Caddy to be running and is the default in the sandbox environment.
 
 ## Database Setup
 
@@ -58,7 +70,7 @@ bunx prisma generate
 # Push schema to database (creates tables)
 bun run prisma:push
 
-# Seed with test data (users, malls, units, leads, clients, contracts)
+# Seed with test data (users, properties, units, leads, clients, contracts)
 bun run seed
 ```
 
@@ -75,7 +87,7 @@ bun run seed
 ```bash
 cd mini-services/crm-api
 bun run dev
-# Output: 🚀 Mall CRM API running on http://localhost:3001
+# Output: 🚀 Property CRM API running on http://localhost:3001
 ```
 
 ### Terminal 2 — Frontend
@@ -89,18 +101,19 @@ bun run dev
 
 | Service | Port | Purpose |
 |---------|------|---------|
-| Next.js Frontend | 3000 | Web application |
+| Next.js Frontend | 3000 | Web application (direct, Option A) |
 | NestJS Backend | 3001 | REST API |
+| Caddy Gateway | 81 | Proxy for sandbox mode (Option B) |
 
 ## Seed User Credentials
 
 | Role | Email | Password |
 |------|-------|----------|
-| Admin | admin@mallcrm.com | Admin@123 |
-| Sales | sales@mallcrm.com | Sales@123 |
-| Sales Manager | salesmgr@mallcrm.com | SalesMgr@123 |
-| Finance | finance@mallcrm.com | Finance@123 |
-| Viewer | viewer@mallcrm.com | Viewer@123 |
+| Admin | admin@propertycrm.com | Admin@123 |
+| Sales | sales@propertycrm.com | Sales@123 |
+| Sales Manager | salesmgr@propertycrm.com | SalesMgr@123 |
+| Finance | finance@propertycrm.com | Finance@123 |
+| Viewer | viewer@propertycrm.com | Viewer@123 |
 
 ## Health Verification
 
@@ -108,7 +121,7 @@ bun run dev
 # Check backend is running
 curl -s http://localhost:3001/auth/login \
   -X POST -H 'Content-Type: application/json' \
-  -d '{"email":"admin@mallcrm.com","password":"Admin@123"}' \
+  -d '{"email":"admin@propertycrm.com","password":"Admin@123"}' \
   | python3 -c "import sys,json; d=json.load(sys.stdin); print('OK' if d.get('data',{}).get('accessToken') else 'FAIL')"
 
 # Check frontend is running
@@ -154,4 +167,6 @@ lsof -ti:3001 | xargs kill -9  # Backend
 ```
 
 ### Frontend API calls return 404
-Ensure the backend is running on port 3001. The frontend relies on the Caddy gateway for local routing. If running without Caddy (e.g., local Ubuntu), you may need to set `NEXT_PUBLIC_API_URL=http://localhost:3001` in the frontend `.env`.
+Ensure the backend is running on port 3001. If you are using direct access (Option A), confirm
+`NEXT_PUBLIC_API_URL=http://localhost:3001` is set in `.env.local`. If using Caddy (Option B),
+confirm Caddy is running on port 81 and access the app at `http://localhost:81`, not port 3000.

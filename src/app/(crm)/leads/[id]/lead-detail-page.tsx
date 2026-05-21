@@ -5,26 +5,24 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth';
-import type { Lead, LeadUnitInterest, Unit, Mall, Client } from '@/types';
-import { LEAD_STATUSES, LEAD_STATUS_COLORS, STATUS_COLORS, CLIENT_TYPES } from '@/types';
+import type { Lead, LeadUnitInterest, Unit, Property, Client } from '@/types';
+import { LEAD_STATUSES, CLIENT_TYPES } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
-  ArrowLeft, Users, Phone, Mail, MapPin, Plus,
-  Trash2, Loader2, Search, X, Building2, Layers,
-  Briefcase, UserCheck,
+  ArrowLeft, Phone, Mail, Plus,
+  Trash2, Loader2, Search, Building2, MapPin,
+  UserCheck, Briefcase,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { StatusBadge, EmptyState } from '@/components/sam';
 
 const STATUS_LABELS: Record<string, string> = {
   new: 'New',
@@ -34,6 +32,22 @@ const STATUS_LABELS: Record<string, string> = {
   contracted: 'Contracted',
   rejected: 'Rejected',
 };
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[11px] font-semibold uppercase tracking-wide mb-1" style={{ color: 'var(--sam-text-muted)' }}>
+      {children}
+    </p>
+  );
+}
+
+function FieldValue({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="text-[13px]" style={{ color: 'var(--sam-text-body)' }}>
+      {children}
+    </div>
+  );
+}
 
 export function LeadDetailPage() {
   const params = useParams();
@@ -46,21 +60,18 @@ export function LeadDetailPage() {
   const [loading, setLoading] = useState(true);
   const [formLoading, setFormLoading] = useState(false);
 
-  // Unit interest dialog state
   const [addInterestOpen, setAddInterestOpen] = useState(false);
   const [units, setUnits] = useState<Unit[]>([]);
-  const [malls, setMalls] = useState<Mall[]>([]);
+  const [properties, setProperties] = useState<Property[]>([]);
   const [unitSearch, setUnitSearch] = useState('');
-  const [unitMallFilter, setUnitMallFilter] = useState('');
+  const [unitPropertyFilter, setUnitPropertyFilter] = useState('');
   const [selectedUnitId, setSelectedUnitId] = useState('');
   const [interestNote, setInterestNote] = useState('');
   const [unitsLoading, setUnitsLoading] = useState(false);
 
-  // Delete interest state
   const [deleteInterestOpen, setDeleteInterestOpen] = useState(false);
   const [selectedInterest, setSelectedInterest] = useState<LeadUnitInterest | null>(null);
 
-  // Convert to Client state
   const [convertOpen, setConvertOpen] = useState(false);
   const [convertLoading, setConvertLoading] = useState(false);
   const [convertClientType, setConvertClientType] = useState('individual');
@@ -80,20 +91,17 @@ export function LeadDetailPage() {
     }
   }, [leadId, router]);
 
-  useEffect(() => {
-    fetchLead();
-  }, [fetchLead]);
+  useEffect(() => { fetchLead(); }, [fetchLead]);
 
-  // Load units and malls when add interest dialog opens
   const loadUnitsForDialog = useCallback(async () => {
     setUnitsLoading(true);
     try {
-      const [unitsData, mallsData] = await Promise.all([
+      const [unitsData, propertiesData] = await Promise.all([
         apiFetch<Unit[]>('/units'),
-        apiFetch<Mall[]>('/malls'),
+        apiFetch<Property[]>('/properties'),
       ]);
       setUnits(unitsData);
-      setMalls(mallsData);
+      setProperties(propertiesData);
     } catch {
       toast.error('Failed to load units');
     } finally {
@@ -105,7 +113,7 @@ export function LeadDetailPage() {
     setSelectedUnitId('');
     setInterestNote('');
     setUnitSearch('');
-    setUnitMallFilter('');
+    setUnitPropertyFilter('');
     setAddInterestOpen(true);
     loadUnitsForDialog();
   }
@@ -127,13 +135,12 @@ export function LeadDetailPage() {
       });
       toast.success('Unit interest added');
       setAddInterestOpen(false);
-      // Refresh lead to include the new interest
       setLead((prev) => prev ? {
         ...prev,
         interests: [...(prev.interests || []), data],
-        _count: { ...prev._count, interests: (prev._count?.interests || 0) + 1 },
+        _count: { interests: (prev._count?.interests || 0) + 1, reservations: prev._count?.reservations || 0 },
       } : prev);
-      fetchLead();
+      await fetchLead();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to add interest');
     } finally {
@@ -151,7 +158,7 @@ export function LeadDetailPage() {
       setLead((prev) => prev ? {
         ...prev,
         interests: (prev.interests || []).filter((i) => i.id !== selectedInterest.id),
-        _count: { ...prev._count, interests: Math.max((prev._count?.interests || 1) - 1, 0) },
+        _count: { interests: Math.max((prev._count?.interests || 1) - 1, 0), reservations: prev._count?.reservations || 0 },
       } : prev);
       fetchLead();
     } catch (err) {
@@ -191,213 +198,243 @@ export function LeadDetailPage() {
     setConvertOpen(true);
   }
 
-  // Filter units for the dialog
   const existingInterestUnitIds = new Set((lead?.interests || []).map((i) => i.unitId));
   const filteredDialogUnits = units.filter((u) => {
     if (existingInterestUnitIds.has(u.id)) return false;
-    if (unitMallFilter && u.mallId !== unitMallFilter) return false;
+    if (unitPropertyFilter && u.propertyId !== unitPropertyFilter) return false;
     if (unitSearch) {
       const s = unitSearch.toLowerCase();
-      return (
-        u.unitName.toLowerCase().includes(s) ||
-        u.unitCode.toLowerCase().includes(s) ||
-        u.unitNumber.toLowerCase().includes(s)
-      );
+      return u.unitName.toLowerCase().includes(s) || u.unitCode.toLowerCase().includes(s) || u.unitNumber.toLowerCase().includes(s);
     }
     return true;
   });
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-40 w-full" />
+      <div className="space-y-5">
+        <Skeleton className="h-4 w-16" />
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-48 w-full rounded-[12px]" />
       </div>
     );
   }
 
   if (!lead) return null;
 
+  const interestCount = lead.interests?.length ?? lead._count?.interests ?? 0;
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/leads">
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-        </Button>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-bold tracking-tight">{lead.name}</h2>
-            <Badge variant="outline" className={`text-xs ${LEAD_STATUS_COLORS[lead.status] || ''}`}>
-              {STATUS_LABELS[lead.status] || lead.status}
-            </Badge>
+    <div className="space-y-5">
+      {/* Back nav */}
+      <Link
+        href="/leads"
+        className="inline-flex items-center gap-1.5 text-[12px] font-medium"
+        style={{ color: 'var(--sam-text-muted)' }}
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Leads
+      </Link>
+
+      {/* Page header */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1
+              className="text-[22px] font-semibold tracking-tight"
+              style={{ color: 'var(--sam-text-strong)', letterSpacing: '-0.01em' }}
+            >
+              {lead.name}
+            </h1>
+            <StatusBadge status={lead.status} variant="lead" />
           </div>
-          <p className="text-muted-foreground flex items-center gap-1.5 mt-0.5">
-            <Phone className="w-3.5 h-3.5" />
-            {lead.phone}
-            {lead.email && (
-              <>
-                <span className="mx-1">&bull;</span>
-                <Mail className="w-3.5 h-3.5" />
-                {lead.email}
-              </>
-            )}
-          </p>
+          <div className="flex items-center gap-3 mt-1.5 flex-wrap text-[12px]" style={{ color: 'var(--sam-text-muted)' }}>
+            <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{lead.phone}</span>
+            {lead.email && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{lead.email}</span>}
+            {lead.assignedToUser && <span>Assigned to {lead.assignedToUser.name}</span>}
+          </div>
         </div>
-        {canManage && lead.status !== 'contracted' && (
-          <Button size="sm" onClick={openConvertDialog}>
-            <UserCheck className="w-4 h-4 mr-1" />
-            Convert to Client
-          </Button>
-        )}
-        {lead.status === 'contracted' && (
-          <Button size="sm" variant="outline" asChild>
-            <Link href="/clients">
-              <Briefcase className="w-4 h-4 mr-1" />
-              View Client
-            </Link>
-          </Button>
-        )}
+        <div className="flex gap-2 flex-wrap">
+          {canManage && lead.status !== 'contracted' && (
+            <Button
+              size="sm"
+              className="text-[12px] font-medium gap-1.5"
+              style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}
+              onClick={openConvertDialog}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              Convert to Client
+            </Button>
+          )}
+          {lead.status === 'contracted' && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="text-[12px] gap-1.5"
+              style={{ borderColor: 'var(--sam-border)', color: 'var(--sam-text-muted)' }}
+              asChild
+            >
+              <Link href="/clients">
+                <Briefcase className="w-3.5 h-3.5" />
+                View Client
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
+      {/* Tabs */}
       <Tabs defaultValue="details" className="space-y-4">
         <TabsList>
           <TabsTrigger value="details">Details</TabsTrigger>
-          <TabsTrigger value="interests">
-            Interests ({lead.interests?.length || lead._count?.interests || 0})
-          </TabsTrigger>
+          <TabsTrigger value="interests">Interests ({interestCount})</TabsTrigger>
         </TabsList>
 
         {/* Details Tab */}
         <TabsContent value="details">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Lead Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sam-panel overflow-hidden">
+            <div
+              className="px-5 py-3.5 border-b"
+              style={{ borderColor: 'var(--sam-divider)', backgroundColor: 'var(--sam-surface-muted)' }}
+            >
+              <h2 className="text-[13px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>Lead Information</h2>
+            </div>
+            <div className="px-5 py-4">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Name</p>
-                  <p className="text-sm">{lead.name}</p>
+                  <FieldLabel>Name</FieldLabel>
+                  <FieldValue>{lead.name}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Phone</p>
-                  <p className="text-sm">{lead.phone}</p>
+                  <FieldLabel>Phone</FieldLabel>
+                  <FieldValue>{lead.phone}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Email</p>
-                  <p className="text-sm">{lead.email || '-'}</p>
+                  <FieldLabel>Email</FieldLabel>
+                  <FieldValue>{lead.email || <span style={{ color: 'var(--sam-text-muted)' }}>—</span>}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Source</p>
-                  <p className="text-sm">{lead.source || '-'}</p>
+                  <FieldLabel>Source</FieldLabel>
+                  <FieldValue>{lead.source || <span style={{ color: 'var(--sam-text-muted)' }}>—</span>}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Requested Activity</p>
-                  <p className="text-sm">{lead.requestedActivity || '-'}</p>
+                  <FieldLabel>Requested Activity</FieldLabel>
+                  <FieldValue>{lead.requestedActivity || <span style={{ color: 'var(--sam-text-muted)' }}>—</span>}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Status</p>
-                  <Badge variant="outline" className={`text-xs ${LEAD_STATUS_COLORS[lead.status]}`}>
-                    {STATUS_LABELS[lead.status] || lead.status}
-                  </Badge>
+                  <FieldLabel>Pipeline Stage</FieldLabel>
+                  <div className="mt-1">
+                    <StatusBadge status={lead.status} variant="lead" />
+                  </div>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Assigned To</p>
-                  <p className="text-sm">{lead.assignedToUser?.name || 'Unassigned'}</p>
+                  <FieldLabel>Assigned To</FieldLabel>
+                  <FieldValue>{lead.assignedToUser?.name || <span style={{ color: 'var(--sam-text-muted)' }}>Unassigned</span>}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Created</p>
-                  <p className="text-sm">{new Date(lead.createdAt).toLocaleDateString()}</p>
+                  <FieldLabel>Created</FieldLabel>
+                  <FieldValue>{new Date(lead.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</FieldValue>
                 </div>
               </div>
               {lead.notes && (
-                <Separator />
+                <>
+                  <div className="h-px my-5" style={{ backgroundColor: 'var(--sam-divider)' }} />
+                  <div>
+                    <FieldLabel>Notes</FieldLabel>
+                    <p className="text-[13px] whitespace-pre-wrap mt-1" style={{ color: 'var(--sam-text-body)' }}>{lead.notes}</p>
+                  </div>
+                </>
               )}
-              {lead.notes && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground mb-1">Notes</p>
-                  <p className="text-sm whitespace-pre-wrap">{lead.notes}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </TabsContent>
 
         {/* Interests Tab */}
         <TabsContent value="interests">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <div>
-                <CardTitle className="text-lg">Unit Interests</CardTitle>
-                <CardDescription>Units this lead has expressed interest in</CardDescription>
-              </div>
+          <div className="sam-panel overflow-hidden">
+            <div
+              className="flex items-center justify-between px-5 py-3.5 border-b"
+              style={{ borderColor: 'var(--sam-divider)', backgroundColor: 'var(--sam-surface-muted)' }}
+            >
+              <h2 className="text-[13px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>Unit Interests</h2>
               {canManage && (
-                <Button size="sm" onClick={openAddInterest}>
-                  <Plus className="w-4 h-4 mr-1" />
-                  Add Unit Interest
+                <Button
+                  size="sm"
+                  className="text-[11px] gap-1"
+                  style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}
+                  onClick={openAddInterest}
+                >
+                  <Plus className="w-3 h-3" />
+                  Add Interest
                 </Button>
               )}
-            </CardHeader>
-            <CardContent>
-              {!lead.interests || lead.interests.length === 0 ? (
-                <div className="text-center py-8">
-                  <MapPin className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-                  <h3 className="font-semibold mb-1">No unit interests</h3>
-                  <p className="text-sm text-muted-foreground">Add units this lead is interested in</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {lead.interests.map((interest) => (
-                    <div
-                      key={interest.id}
-                      className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                          <Building2 className="w-4 h-4 text-muted-foreground" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-medium text-sm truncate">
-                            {interest.unit?.unitCode || 'Unknown Unit'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {interest.unit?.unitName && `${interest.unit.unitName} • `}
-                            {interest.unit?.mall?.name || 'Unknown Mall'}
-                            {interest.unit?.floor && ` • F${interest.unit.floor.floorNumber}`}
-                          </p>
-                          {interest.interestNote && (
-                            <p className="text-xs text-muted-foreground mt-0.5 italic">
-                              {interest.interestNote}
-                            </p>
-                          )}
-                        </div>
+            </div>
+
+            {!lead.interests || lead.interests.length === 0 ? (
+              <EmptyState
+                icon={MapPin}
+                title="No unit interests"
+                description="Add units this lead is considering for tenancy."
+                action={canManage ? (
+                  <Button size="sm" className="text-[12px] gap-1.5" style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }} onClick={openAddInterest}>
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Unit Interest
+                  </Button>
+                ) : undefined}
+              />
+            ) : (
+              <div className="p-4 space-y-2">
+                {lead.interests.map((interest) => (
+                  <div
+                    key={interest.id}
+                    className="flex items-center justify-between px-4 py-3 rounded-[10px] border transition-colors duration-120"
+                    style={{ backgroundColor: 'var(--sam-surface)', borderColor: 'var(--sam-border)' }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--sam-surface-muted)'; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--sam-surface)'; }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: 'var(--sam-surface-muted)', border: '1px solid var(--sam-border)' }}
+                      >
+                        <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--sam-text-muted)' }} />
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {interest.unit && (
-                          <Badge variant="outline" className={`text-xs ${STATUS_COLORS[interest.unit.status] || ''}`}>
-                            {interest.unit.status}
-                          </Badge>
-                        )}
-                        {canManage && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive"
-                            onClick={() => openDeleteInterest(interest)}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium font-mono" style={{ color: 'var(--sam-text-strong)' }}>
+                          {interest.unit?.unitCode || 'Unknown Unit'}
+                        </p>
+                        <p className="text-[11px]" style={{ color: 'var(--sam-text-muted)' }}>
+                          {interest.unit?.unitName && `${interest.unit.unitName} · `}
+                          {interest.unit?.property?.name || 'Unknown Property'}
+                          {interest.unit?.floor && ` · F${interest.unit.floor.floorNumber}`}
+                        </p>
+                        {interest.interestNote && (
+                          <p className="text-[11px] mt-0.5 italic" style={{ color: 'var(--sam-text-muted)' }}>
+                            {interest.interestNote}
+                          </p>
                         )}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {interest.unit && (
+                        <StatusBadge status={interest.unit.status} variant="unit" />
+                      )}
+                      {canManage && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9 text-destructive"
+                          aria-label={`Remove interest in ${interest.unit?.unitCode ?? 'unit'}`}
+                          onClick={() => openDeleteInterest(interest)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
 
@@ -411,48 +448,25 @@ export function LeadDetailPage() {
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search by name, code, or number..."
-                  value={unitSearch}
-                  onChange={(e) => setUnitSearch(e.target.value)}
-                  className="pl-9"
-                />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--sam-text-muted)' }} />
+                <Input placeholder="Search by name, code..." value={unitSearch} onChange={(e) => setUnitSearch(e.target.value)} className="pl-9" />
               </div>
-              <Select value={unitMallFilter || '__all__'} onValueChange={(v) => setUnitMallFilter(v === '__all__' ? '' : v)}>
-                <SelectTrigger className="w-full sm:w-48">
-                  <SelectValue placeholder="All Malls" />
-                </SelectTrigger>
+              <Select value={unitPropertyFilter || '__all__'} onValueChange={(v) => setUnitPropertyFilter(v === '__all__' ? '' : v)}>
+                <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="All Properties" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__all__">All Malls</SelectItem>
-                  {malls.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
-                  ))}
+                  <SelectItem value="__all__">All Properties</SelectItem>
+                  {properties.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-
             <div className="space-y-2">
               <Label>Interest Note (optional)</Label>
-              <Textarea
-                value={interestNote}
-                onChange={(e) => setInterestNote(e.target.value)}
-                placeholder="Any notes about this interest..."
-                rows={2}
-              />
+              <Textarea value={interestNote} onChange={(e) => setInterestNote(e.target.value)} placeholder="Any notes about this interest..." rows={2} />
             </div>
-
             {unitsLoading ? (
-              <div className="space-y-2">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
+              <div className="space-y-2">{[1,2,3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
             ) : filteredDialogUnits.length === 0 ? (
-              <div className="text-center py-8">
-                <Building2 className="w-10 h-10 mx-auto mb-3 text-muted-foreground/40" />
-                <p className="text-sm text-muted-foreground">No units available</p>
-              </div>
+              <EmptyState icon={Building2} title="No units available" description="No units match the current filters." />
             ) : (
               <ScrollArea className="max-h-64">
                 <div className="space-y-1">
@@ -461,25 +475,24 @@ export function LeadDetailPage() {
                       key={unit.id}
                       type="button"
                       onClick={() => setSelectedUnitId(unit.id)}
-                      className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors ${
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] border text-left transition-colors"
+                      style={
                         selectedUnitId === unit.id
-                          ? 'border-primary bg-primary/5'
-                          : 'hover:bg-muted/50'
-                      }`}
+                          ? { backgroundColor: 'var(--sam-surface-muted)', borderColor: 'var(--sam-advisory)' }
+                          : { backgroundColor: 'var(--sam-surface)', borderColor: 'var(--sam-border)' }
+                      }
                     >
-                      <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                        <MapPin className="w-4 h-4 text-muted-foreground" />
+                      <div className="w-7 h-7 rounded flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--sam-surface-muted)' }}>
+                        <MapPin className="w-3.5 h-3.5" style={{ color: 'var(--sam-text-muted)' }} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{unit.unitCode}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {unit.unitName} • {unit.mall?.name}
-                          {unit.floor && ` • F${unit.floor.floorNumber}`}
+                        <p className="text-[12px] font-mono font-semibold" style={{ color: 'var(--sam-text-strong)' }}>{unit.unitCode}</p>
+                        <p className="text-[11px] truncate" style={{ color: 'var(--sam-text-muted)' }}>
+                          {unit.unitName} · {unit.property?.name}
+                          {unit.floor && ` · F${unit.floor.floorNumber}`}
                         </p>
                       </div>
-                      <Badge variant="outline" className={`text-xs shrink-0 ${STATUS_COLORS[unit.status] || ''}`}>
-                        {unit.status}
-                      </Badge>
+                      <StatusBadge status={unit.status} variant="unit" />
                     </button>
                   ))}
                 </div>
@@ -488,7 +501,8 @@ export function LeadDetailPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddInterestOpen(false)}>Cancel</Button>
-            <Button onClick={handleAddInterest} disabled={!selectedUnitId || formLoading}>
+            <Button onClick={handleAddInterest} disabled={!selectedUnitId || formLoading}
+              style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}>
               {formLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Add Interest
             </Button>
@@ -502,18 +516,12 @@ export function LeadDetailPage() {
           <DialogHeader>
             <DialogTitle>Remove Unit Interest</DialogTitle>
             <DialogDescription>
-              Are you sure you want to remove the interest in{' '}
-              <strong>{selectedInterest?.unit?.unitCode || 'this unit'}</strong>?
-              This action cannot be undone.
+              Remove interest in <strong>{selectedInterest?.unit?.unitCode || 'this unit'}</strong>? This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteInterestOpen(false)}>Cancel</Button>
-            <Button
-              variant="destructive"
-              onClick={handleDeleteInterest}
-              disabled={formLoading}
-            >
+            <Button variant="outline" onClick={() => setDeleteInterestOpen(false)}>Back</Button>
+            <Button variant="destructive" onClick={handleDeleteInterest} disabled={formLoading}>
               {formLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Remove
             </Button>
@@ -526,23 +534,16 @@ export function LeadDetailPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Convert Lead to Client</DialogTitle>
-            <DialogDescription>
-              Create a client record for <strong>{lead.name}</strong>.
-              This will change the lead status to "Contracted".
-            </DialogDescription>
+            <DialogDescription>Create a client record for <strong>{lead.name}</strong>. The lead status will remain unchanged; it will update to &quot;Contracted&quot; only when a linked contract is activated.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Client Type *</Label>
               <Select value={convertClientType} onValueChange={setConvertClientType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                 <SelectContent>
                   {CLIENT_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {type === 'individual' ? 'Individual' : 'Company'}
-                    </SelectItem>
+                    <SelectItem key={type} value={type}>{type === 'individual' ? 'Individual' : 'Company'}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -550,35 +551,24 @@ export function LeadDetailPage() {
             {convertClientType === 'individual' && (
               <div className="space-y-2">
                 <Label>National ID</Label>
-                <Input
-                  value={convertNationalId}
-                  onChange={(e) => setConvertNationalId(e.target.value)}
-                  placeholder="National ID number"
-                />
+                <Input value={convertNationalId} onChange={(e) => setConvertNationalId(e.target.value)} placeholder="National ID number" />
               </div>
             )}
             {convertClientType === 'company' && (
               <div className="space-y-2">
                 <Label>Commercial Register</Label>
-                <Input
-                  value={convertCommercialRegister}
-                  onChange={(e) => setConvertCommercialRegister(e.target.value)}
-                  placeholder="Commercial registration number"
-                />
+                <Input value={convertCommercialRegister} onChange={(e) => setConvertCommercialRegister(e.target.value)} placeholder="Commercial registration number" />
               </div>
             )}
             <div className="space-y-2">
               <Label>Address</Label>
-              <Input
-                value={convertAddress}
-                onChange={(e) => setConvertAddress(e.target.value)}
-                placeholder="Address (optional)"
-              />
+              <Input value={convertAddress} onChange={(e) => setConvertAddress(e.target.value)} placeholder="Address (optional)" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConvertOpen(false)}>Cancel</Button>
-            <Button onClick={handleConvertToClient} disabled={convertLoading}>
+            <Button onClick={handleConvertToClient} disabled={convertLoading}
+              style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}>
               {convertLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               <UserCheck className="w-4 h-4 mr-1" />
               Convert to Client

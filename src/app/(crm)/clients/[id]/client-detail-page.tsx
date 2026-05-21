@@ -6,24 +6,22 @@ import Link from 'next/link';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth';
 import type { Client, ClientType } from '@/types';
-import { CLIENT_TYPES, CLIENT_TYPE_COLORS } from '@/types';
+import { CLIENT_TYPES } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  ArrowLeft, Briefcase, Phone, Mail, MapPin,
+  ArrowLeft, Briefcase, Phone, Mail,
   Pencil, Trash2, Loader2, FileText, Users, ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { StatusBadge, EmptyState } from '@/components/sam';
 
 const CLIENT_TYPE_LABELS: Record<string, string> = {
   individual: 'Individual',
@@ -40,6 +38,22 @@ const defaultForm = {
   address: '',
 };
 
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[11px] font-semibold uppercase tracking-wide mb-1" style={{ color: 'var(--sam-text-muted)' }}>
+      {children}
+    </p>
+  );
+}
+
+function FieldValue({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="text-[13px]" style={{ color: 'var(--sam-text-body)' }}>
+      {children}
+    </div>
+  );
+}
+
 export function ClientDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -52,11 +66,9 @@ export function ClientDetailPage() {
   const [loading, setLoading] = useState(true);
   const [formLoading, setFormLoading] = useState(false);
 
-  // Edit dialog state
   const [editOpen, setEditOpen] = useState(false);
   const [form, setForm] = useState({ ...defaultForm });
 
-  // Delete dialog state
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const fetchClient = useCallback(async () => {
@@ -93,19 +105,12 @@ export function ClientDetailPage() {
     if (!client) return;
     setFormLoading(true);
     try {
-      const payload: Record<string, unknown> = {
-        name: form.name,
-        phone: form.phone,
-        clientType: form.clientType,
-      };
+      const payload: Record<string, unknown> = { name: form.name, phone: form.phone, clientType: form.clientType };
       if (form.email) payload.email = form.email;
       if (form.nationalId) payload.nationalId = form.nationalId;
       if (form.commercialRegister) payload.commercialRegister = form.commercialRegister;
       if (form.address) payload.address = form.address;
-      const data = await apiFetch<Client>(`/clients/${client.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify(payload),
-      });
+      const data = await apiFetch<Client>(`/clients/${client.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
       toast.success('Client updated');
       setEditOpen(false);
       setClient(data);
@@ -133,10 +138,10 @@ export function ClientDetailPage() {
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-40 w-full" />
+      <div className="space-y-5">
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-48 w-full rounded-[12px]" />
       </div>
     );
   }
@@ -144,164 +149,199 @@ export function ClientDetailPage() {
   if (!client) return null;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/clients">
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-        </Button>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-bold tracking-tight">{client.name}</h2>
-            <Badge variant="outline" className={`text-xs ${CLIENT_TYPE_COLORS[client.clientType] || ''}`}>
-              {CLIENT_TYPE_LABELS[client.clientType] || client.clientType}
-            </Badge>
+    <div className="space-y-5">
+      {/* Back nav */}
+      <Link
+        href="/clients"
+        className="inline-flex items-center gap-1.5 text-[12px] font-medium"
+        style={{ color: 'var(--sam-text-muted)' }}
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Clients
+      </Link>
+
+      {/* Page header */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1
+              className="text-[22px] font-semibold tracking-tight"
+              style={{ color: 'var(--sam-text-strong)', letterSpacing: '-0.01em' }}
+            >
+              {client.name}
+            </h1>
+            <StatusBadge status={client.clientType} variant="client-type" />
           </div>
-          <p className="text-muted-foreground flex items-center gap-1.5 mt-0.5">
-            <Phone className="w-3.5 h-3.5" />
-            {client.phone}
-            {client.email && (
-              <>
-                <span className="mx-1">&bull;</span>
-                <Mail className="w-3.5 h-3.5" />
-                {client.email}
-              </>
-            )}
-          </p>
+          <div className="flex items-center gap-3 mt-1.5 flex-wrap text-[12px]" style={{ color: 'var(--sam-text-muted)' }}>
+            <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{client.phone}</span>
+            {client.email && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{client.email}</span>}
+          </div>
         </div>
-        {canManage && (
-          <Button variant="outline" size="sm" onClick={openEdit}>
-            <Pencil className="w-4 h-4 mr-1" />
-            Edit
-          </Button>
-        )}
-        {isAdmin && (
-          <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
-            <Trash2 className="w-4 h-4 mr-1" />
-            Delete
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {canManage && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-[12px] gap-1.5"
+              style={{ borderColor: 'var(--sam-border)', color: 'var(--sam-text-body)' }}
+              onClick={openEdit}
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              Edit
+            </Button>
+          )}
+          {isAdmin && (
+            <Button variant="destructive" size="sm" className="text-[12px] gap-1.5" onClick={() => setDeleteOpen(true)}>
+              <Trash2 className="w-3.5 h-3.5" />
+              Delete
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Source Lead Banner */}
+      {/* Source lead banner */}
       {client.lead && (
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center">
-                  <Users className="w-4 h-4 text-sky-700 dark:text-sky-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Source Lead</p>
-                  <p className="text-xs text-muted-foreground">
-                    This client was converted from a lead
-                  </p>
-                </div>
-              </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/leads/${client.lead.id}`}>
-                  <ExternalLink className="w-3.5 h-3.5 mr-1" />
-                  View Lead
-                </Link>
-              </Button>
+        <div
+          className="flex items-center justify-between px-4 py-3 rounded-[10px] border"
+          style={{ backgroundColor: 'var(--sam-surface)', borderColor: 'var(--sam-border)' }}
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className="w-8 h-8 rounded-[8px] flex items-center justify-center"
+              style={{ backgroundColor: 'var(--sam-surface-muted)', border: '1px solid var(--sam-border)' }}
+            >
+              <Users className="w-4 h-4" style={{ color: 'var(--sam-text-muted)' }} />
             </div>
-          </CardContent>
-        </Card>
+            <div>
+              <p className="text-[13px] font-medium" style={{ color: 'var(--sam-text-strong)' }}>Source Lead</p>
+              <p className="text-[11px]" style={{ color: 'var(--sam-text-muted)' }}>This client was converted from a lead</p>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-[12px] gap-1.5"
+            style={{ borderColor: 'var(--sam-border)', color: 'var(--sam-text-muted)' }}
+            asChild
+          >
+            <Link href={`/leads/${client.lead.id}`}>
+              <ExternalLink className="w-3.5 h-3.5" />
+              View Lead
+            </Link>
+          </Button>
+        </div>
       )}
 
       {/* Tabs */}
       <Tabs defaultValue="details" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="details">Details</TabsTrigger>
-          <TabsTrigger value="contracts">
-            Contracts ({client._count?.contracts || 0})
-          </TabsTrigger>
+        <TabsList
+          className="border-b rounded-none bg-transparent p-0 h-auto gap-0 w-full justify-start"
+          style={{ borderColor: 'var(--sam-divider)' }}
+        >
+          {['details', 'contracts'].map((tab) => (
+            <div key={tab} className="relative pb-px">
+              <TabsTrigger
+                value={tab}
+                className="rounded-none border-none bg-transparent px-4 py-2.5 text-[12px] font-semibold data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                style={{ color: 'var(--sam-text-muted)' }}
+              >
+                {tab === 'contracts' ? `Contracts (${client._count?.contracts || 0})` : 'Details'}
+              </TabsTrigger>
+            </div>
+          ))}
         </TabsList>
 
-        {/* Details Tab */}
         <TabsContent value="details">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Client Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sam-panel overflow-hidden">
+            <div
+              className="px-5 py-3.5 border-b"
+              style={{ borderColor: 'var(--sam-divider)', backgroundColor: 'var(--sam-surface-muted)' }}
+            >
+              <h2 className="text-[13px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>Client Information</h2>
+            </div>
+            <div className="px-5 py-4">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Name</p>
-                  <p className="text-sm">{client.name}</p>
+                  <FieldLabel>Name</FieldLabel>
+                  <FieldValue>{client.name}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Phone</p>
-                  <p className="text-sm">{client.phone}</p>
+                  <FieldLabel>Phone</FieldLabel>
+                  <FieldValue>{client.phone}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Email</p>
-                  <p className="text-sm">{client.email || '-'}</p>
+                  <FieldLabel>Email</FieldLabel>
+                  <FieldValue>{client.email || <span style={{ color: 'var(--sam-text-muted)' }}>—</span>}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Client Type</p>
-                  <Badge variant="outline" className={`text-xs ${CLIENT_TYPE_COLORS[client.clientType]}`}>
-                    {CLIENT_TYPE_LABELS[client.clientType] || client.clientType}
-                  </Badge>
+                  <FieldLabel>Client Type</FieldLabel>
+                  <div className="mt-1">
+                    <StatusBadge status={client.clientType} variant="client-type" />
+                  </div>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">National ID</p>
-                  <p className="text-sm">{client.nationalId || '-'}</p>
+                  <FieldLabel>National ID</FieldLabel>
+                  <FieldValue>{client.nationalId || <span style={{ color: 'var(--sam-text-muted)' }}>—</span>}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Commercial Register</p>
-                  <p className="text-sm">{client.commercialRegister || '-'}</p>
+                  <FieldLabel>Commercial Register</FieldLabel>
+                  <FieldValue>{client.commercialRegister || <span style={{ color: 'var(--sam-text-muted)' }}>—</span>}</FieldValue>
                 </div>
                 {client.address && (
                   <div className="sm:col-span-2">
-                    <p className="text-sm font-medium text-muted-foreground">Address</p>
-                    <p className="text-sm">{client.address}</p>
+                    <FieldLabel>Address</FieldLabel>
+                    <FieldValue>{client.address}</FieldValue>
                   </div>
                 )}
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Created</p>
-                  <p className="text-sm">{new Date(client.createdAt).toLocaleDateString()}</p>
+                  <FieldLabel>Created</FieldLabel>
+                  <FieldValue>{new Date(client.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</FieldValue>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Updated</p>
-                  <p className="text-sm">{new Date(client.updatedAt).toLocaleDateString()}</p>
+                  <FieldLabel>Last Updated</FieldLabel>
+                  <FieldValue>{new Date(client.updatedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</FieldValue>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </TabsContent>
 
-        {/* Contracts Tab */}
         <TabsContent value="contracts">
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle className="text-lg">Contracts</CardTitle>
-                <CardDescription>Contracts associated with this client</CardDescription>
+          <div className="sam-panel overflow-hidden">
+            <div
+              className="px-5 py-3.5 border-b"
+              style={{ borderColor: 'var(--sam-divider)', backgroundColor: 'var(--sam-surface-muted)' }}
+            >
+              <h2 className="text-[13px] font-semibold" style={{ color: 'var(--sam-text-strong)' }}>Contracts</h2>
+            </div>
+            {(client._count?.contracts || 0) === 0 ? (
+              <EmptyState
+                icon={FileText}
+                title="No contracts yet"
+                description="Contracts created for this client will appear here."
+                action={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-[12px] gap-1.5"
+                    style={{ borderColor: 'var(--sam-border)', color: 'var(--sam-text-muted)' }}
+                    asChild
+                  >
+                    <Link href="/contracts">View Contracts</Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="px-5 py-5">
+                <p className="text-[13px]" style={{ color: 'var(--sam-text-body)' }}>
+                  This client has <strong>{client._count?.contracts}</strong> contract(s). Manage them from the{' '}
+                  <Link href="/contracts" className="font-medium" style={{ color: 'var(--sam-advisory)' }}>
+                    Contracts section
+                  </Link>.
+                </p>
               </div>
-            </CardHeader>
-            <CardContent>
-              {(client._count?.contracts || 0) === 0 ? (
-                <div className="text-center py-8">
-                  <FileText className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-                  <h3 className="font-semibold mb-1">No contracts yet</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Contracts created for this client will appear here
-                  </p>
-                </div>
-              ) : (
-                <div className="flex items-center justify-center py-8">
-                  <p className="text-sm text-muted-foreground">
-                    This client has {client._count?.contracts || 0} contract(s).
-                    Manage them from the Contracts section.
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
 
@@ -350,17 +390,13 @@ export function ClientDetailPage() {
             </div>
             <div className="space-y-2">
               <Label>Address</Label>
-              <Textarea
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-                placeholder="Client address..."
-                rows={2}
-              />
+              <Textarea value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Client address..." rows={2} />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
-            <Button onClick={handleEdit} disabled={!form.name || !form.phone || formLoading}>
+            <Button onClick={handleEdit} disabled={!form.name || !form.phone || formLoading}
+              style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}>
               {formLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Save Changes
             </Button>
@@ -374,11 +410,11 @@ export function ClientDetailPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Client</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete <strong>{client.name}</strong>? This action cannot be undone and may affect related contracts.
+              Delete <strong>{client.name}</strong>? This cannot be undone and may affect related contracts.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Back</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} disabled={formLoading} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               {formLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Delete

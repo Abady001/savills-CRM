@@ -1,5 +1,5 @@
 // =============================================================================
-// Mall CRM - API Client
+// Property CRM - API Client
 // =============================================================================
 // Handles communication with the NestJS backend.
 //
@@ -7,9 +7,9 @@
 //          This is a sandbox-specific transport workaround.
 //
 // PRODUCTION: Set NEXT_PUBLIC_API_URL to the NestJS backend URL (e.g.,
-//             https://api.mallcrm.com). The XTransformPort parameter and
+//             https://api.propertycrm.com). The XTransformPort parameter and
 //             Caddy gateway are NOT used in production.
-//             Example: NEXT_PUBLIC_API_URL=https://api.mallcrm.com
+//             Example: NEXT_PUBLIC_API_URL=https://api.propertycrm.com
 // =============================================================================
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';

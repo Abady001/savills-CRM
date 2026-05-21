@@ -4,10 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth';
-import type { FloorPlan, Mall, Floor } from '@/types';
+import type { FloorPlan, Property, Floor } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -23,6 +21,7 @@ import {
 import { Map, Plus, RefreshCw, Loader2, Eye, Power, PowerOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { PageHeader, EmptyState } from '@/components/sam';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -36,20 +35,20 @@ export function FloorPlansPage() {
   const isAdmin = user?.role === 'Admin';
 
   // Filters
-  const [mallId, setMallId] = useState<string>('');
+  const [propertyId, setPropertyId] = useState<string>('');
   const [floorId, setFloorId] = useState<string>('');
 
   // Data
-  const [malls, setMalls] = useState<Mall[]>([]);
+  const [properties, setProperties] = useState<Property[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
   const [plans, setPlans] = useState<FloorPlan[]>([]);
   const [loading, setLoading] = useState(true);
-  const [mallsLoading, setMallsLoading] = useState(true);
+  const [propertiesLoading, setPropertiesLoading] = useState(true);
 
   // Create dialog
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [createForm, setCreateForm] = useState({
-    mallId: '',
+    propertyId: '',
     floorId: '',
     fileUrl: '',
     isActive: true,
@@ -59,41 +58,41 @@ export function FloorPlansPage() {
   // Toggle loading
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  // ─── Fetch Malls ──────────────────────────────────────────────────────────
+  // ─── Fetch Properties ──────────────────────────────────────────────────────────
 
-  const fetchMalls = useCallback(async () => {
-    setMallsLoading(true);
+  const fetchProperties = useCallback(async () => {
+    setPropertiesLoading(true);
     try {
-      const data = await apiFetch<Mall[]>('/malls');
-      setMalls(data);
+      const data = await apiFetch<Property[]>('/properties');
+      setProperties(data);
     } catch {
-      setMalls([]);
+      setProperties([]);
     } finally {
-      setMallsLoading(false);
+      setPropertiesLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchMalls();
-  }, [fetchMalls]);
+    fetchProperties();
+  }, [fetchProperties]);
 
-  // ─── Fetch Floors when mall changes ──────────────────────────────────────
+  // ─── Fetch Floors when property changes ──────────────────────────────────────
 
   useEffect(() => {
-    if (mallId) {
-      apiFetch<Floor[]>(`/malls/${mallId}/floors`)
+    if (propertyId) {
+      apiFetch<Floor[]>(`/properties/${propertyId}/floors`)
         .then(setFloors)
         .catch(() => setFloors([]));
     } else {
       setFloors([]);
     }
     setFloorId('');
-  }, [mallId]);
+  }, [propertyId]);
 
   // ─── Fetch Floor Plans ───────────────────────────────────────────────────
 
   const fetchPlans = useCallback(async () => {
-    if (!mallId || mallId === '__all__') {
+    if (!propertyId || propertyId === '__all__') {
       setPlans([]);
       setLoading(false);
       return;
@@ -102,7 +101,7 @@ export function FloorPlansPage() {
     try {
       let url = '/floor-plans';
       const params: string[] = [];
-      if (mallId) params.push(`mallId=${mallId}`);
+      if (propertyId) params.push(`propertyId=${propertyId}`);
       if (floorId && floorId !== '__all__') params.push(`floorId=${floorId}`);
       if (params.length > 0) url += `?${params.join('&')}`;
       const data = await apiFetch<FloorPlan[]>(url);
@@ -112,7 +111,7 @@ export function FloorPlansPage() {
     } finally {
       setLoading(false);
     }
-  }, [mallId, floorId]);
+  }, [propertyId, floorId]);
 
   useEffect(() => {
     fetchPlans();
@@ -121,12 +120,12 @@ export function FloorPlansPage() {
   // ─── Create Floor Plan ──────────────────────────────────────────────────
 
   function openCreateDialog() {
-    setCreateForm({ mallId: '', floorId: '', fileUrl: '', isActive: true });
+    setCreateForm({ propertyId: '', floorId: '', fileUrl: '', isActive: true });
     setCreateDialogOpen(true);
   }
 
   async function handleCreate() {
-    if (!createForm.mallId.trim() || !createForm.fileUrl.trim()) {
+    if (!createForm.propertyId.trim() || !createForm.fileUrl.trim()) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -135,7 +134,7 @@ export function FloorPlansPage() {
       await apiFetch('/floor-plans', {
         method: 'POST',
         body: JSON.stringify({
-          mallId: createForm.mallId,
+          propertyId: createForm.propertyId,
           floorId: createForm.floorId || null,
           fileUrl: createForm.fileUrl,
           isActive: createForm.isActive,
@@ -174,54 +173,64 @@ export function FloorPlansPage() {
   const [createDialogFloors, setCreateDialogFloors] = useState<Floor[]>([]);
 
   useEffect(() => {
-    if (createDialogOpen && createForm.mallId) {
-      apiFetch<Floor[]>(`/malls/${createForm.mallId}/floors`)
+    if (createDialogOpen && createForm.propertyId) {
+      apiFetch<Floor[]>(`/properties/${createForm.propertyId}/floors`)
         .then(setCreateDialogFloors)
         .catch(() => setCreateDialogFloors([]));
     } else {
       setCreateDialogFloors([]);
     }
-  }, [createDialogOpen, createForm.mallId]);
+  }, [createDialogOpen, createForm.propertyId]);
 
   // ─── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Floor Plans</h2>
-          <p className="text-muted-foreground">Manage mall floor plans and unit mappings</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={fetchPlans} disabled={loading}>
-            <RefreshCw className={cn('w-4 h-4 mr-1', loading && 'animate-spin')} />
-            Refresh
-          </Button>
-          {isAdmin && (
-            <Button size="sm" onClick={openCreateDialog}>
-              <Plus className="w-4 h-4 mr-1" />
-              Create Floor Plan
+    <div className="space-y-5">
+      <PageHeader
+        title="Floor Plans"
+        description="Property floor plan registry and unit mapping"
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchPlans}
+              disabled={loading}
+              className="text-[12px] gap-1.5"
+              style={{ borderColor: 'var(--sam-border)', color: 'var(--sam-text-muted)' }}
+            >
+              <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
+              Refresh
             </Button>
-          )}
-        </div>
-      </div>
+            {isAdmin && (
+              <Button
+                size="sm"
+                onClick={openCreateDialog}
+                className="text-[12px] font-medium gap-1.5"
+                style={{ backgroundColor: 'var(--sam-ink-navy)', color: 'var(--sam-paper)' }}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Create Floor Plan
+              </Button>
+            )}
+          </div>
+        }
+      />
 
       {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-3">
+      <div className="sam-panel p-4">
+        <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1 space-y-1.5">
-              <Label className="text-xs font-medium">Mall</Label>
-              <Select value={mallId} onValueChange={setMallId}>
+              <Label className="text-xs font-medium">Property</Label>
+              <Select value={propertyId} onValueChange={setPropertyId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder={mallsLoading ? 'Loading...' : 'All Malls'} />
+                  <SelectValue placeholder={propertiesLoading ? 'Loading...' : 'All Properties'} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__all__">All Malls</SelectItem>
-                  {malls.map((mall) => (
-                    <SelectItem key={mall.id} value={mall.id}>
-                      {mall.name}
+                  <SelectItem value="__all__">All Properties</SelectItem>
+                  {properties.map((property) => (
+                    <SelectItem key={property.id} value={property.id}>
+                      {property.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -229,9 +238,9 @@ export function FloorPlansPage() {
             </div>
             <div className="flex-1 space-y-1.5">
               <Label className="text-xs font-medium">Floor</Label>
-              <Select value={floorId} onValueChange={setFloorId} disabled={!mallId || mallId === '__all__'}>
+              <Select value={floorId} onValueChange={setFloorId} disabled={!propertyId || propertyId === '__all__'}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder={!mallId || mallId === '__all__' ? 'Select mall first' : 'All Floors'} />
+                  <SelectValue placeholder={!propertyId || propertyId === '__all__' ? 'Select property first' : 'All Floors'} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all__">All Floors</SelectItem>
@@ -244,45 +253,42 @@ export function FloorPlansPage() {
               </Select>
             </div>
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Grid of Floor Plan Cards */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Card key={i}>
-              <Skeleton className="h-40 w-full rounded-t-lg" />
-              <CardContent className="p-4 space-y-3">
+            <div key={i} className="sam-panel overflow-hidden">
+              <Skeleton className="h-40 w-full" />
+              <div className="p-4 space-y-2.5">
                 <Skeleton className="h-4 w-3/4" />
                 <Skeleton className="h-3 w-1/2" />
                 <Skeleton className="h-3 w-1/3" />
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
       ) : plans.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <Map className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-            <h3 className="font-semibold text-lg mb-1">No floor plans found</h3>
-            <p className="text-sm text-muted-foreground">
-              {!mallId || mallId === '__all__'
-                ? 'Select a mall from the filter above to view its floor plans.'
-                : 'Try adjusting your filters or create a new floor plan.'}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="sam-panel">
+          <EmptyState
+            icon={Map}
+            title="No floor plans found"
+            description={!propertyId || propertyId === '__all__'
+              ? 'Select a property from the filter above to view its floor plans.'
+              : 'Try adjusting your filters or create a new floor plan.'}
+          />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {plans.map((plan) => (
-            <Card
+            <div
               key={plan.id}
-              className="group overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
+              className="sam-panel group overflow-hidden cursor-pointer transition-shadow duration-150 hover:shadow-[0_6px_18px_rgba(34,40,58,0.08)]"
               onClick={() => router.push(`/floor-plans/${plan.id}`)}
             >
               {/* Thumbnail */}
-              <div className="relative h-40 bg-muted overflow-hidden">
+              <div className="relative h-40 overflow-hidden" style={{ backgroundColor: 'var(--sam-surface-muted)' }}>
                 {plan.fileUrl ? (
                   <img
                     src={plan.fileUrl}
@@ -294,73 +300,79 @@ export function FloorPlansPage() {
                     }}
                   />
                 ) : null}
-                <div className={cn('absolute inset-0 flex items-center justify-center text-muted-foreground', plan.fileUrl && 'hidden')}>
-                  <Map className="w-10 h-10" />
+                <div className={cn('absolute inset-0 flex items-center justify-center', plan.fileUrl && 'hidden')} style={{ color: 'var(--sam-text-muted)' }}>
+                  <Map className="w-10 h-10 opacity-30" />
                 </div>
-                {/* Version badge */}
-                <Badge variant="secondary" className="absolute top-2 right-2 text-xs">
-                  v{plan.version}
-                </Badge>
-                {/* Active badge */}
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    'absolute top-2 left-2 text-xs',
-                    plan.isActive
-                      ? 'bg-emerald-500/20 text-emerald-700 border-emerald-500'
-                      : 'bg-gray-500/20 text-gray-700 border-gray-500'
-                  )}
+                {/* Version pill */}
+                <span
+                  className="absolute top-2 right-2 text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                  style={{ backgroundColor: 'rgba(34,40,58,0.7)', color: 'rgba(247,246,242,0.9)' }}
                 >
+                  v{plan.version}
+                </span>
+                {/* Active indicator */}
+                <span
+                  className="absolute top-2 left-2 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border"
+                  style={plan.isActive
+                    ? { backgroundColor: '#EAF6F0', borderColor: '#BFE3D0', color: '#145A3C' }
+                    : { backgroundColor: '#F1F2F4', borderColor: '#D5D8DE', color: '#3D4452' }
+                  }
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: plan.isActive ? '#1F8A5B' : '#6B7280' }}
+                  />
                   {plan.isActive ? 'Active' : 'Inactive'}
-                </Badge>
+                </span>
               </div>
               {/* Card content */}
-              <CardContent className="p-4 space-y-2" onClick={(e) => e.stopPropagation()}>
+              <div className="p-4 space-y-2" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-start justify-between">
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold text-sm truncate">
-                      {plan.mall?.name || 'Unknown Mall'}
+                    <h3 className="text-[13px] font-semibold truncate" style={{ color: 'var(--sam-text-strong)' }}>
+                      {plan.property?.name || 'Unknown Property'}
                     </h3>
                     {plan.floor && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[11px] mt-0.5" style={{ color: 'var(--sam-text-muted)' }}>
                         Floor {plan.floor.floorNumber} — {plan.floor.name}
                       </p>
                     )}
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--sam-text-muted)' }}>
                       {formatDate(plan.createdAt)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 ml-2">
+                  <div className="flex items-center gap-1.5 shrink-0 ml-2 sam-btn-action">
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7"
+                      className="h-8 w-8"
+                      aria-label={`View floor plan for ${plan.property?.name ?? 'property'}`}
                       onClick={() => router.push(`/floor-plans/${plan.id}`)}
                     >
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     </Button>
                     {isAdmin && (
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-8 w-8"
                         disabled={togglingId === plan.id}
+                        aria-label={plan.isActive ? `Deactivate floor plan for ${plan.property?.name ?? 'property'}` : `Activate floor plan for ${plan.property?.name ?? 'property'}`}
                         onClick={() => handleToggle(plan)}
-                        title={plan.isActive ? 'Deactivate' : 'Activate'}
                       >
                         {togglingId === plan.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                         ) : plan.isActive ? (
-                          <PowerOff className="w-3.5 h-3.5 text-amber-600" />
+                          <PowerOff className="w-3.5 h-3.5" style={{ color: '#B8860B' }} aria-hidden="true" />
                         ) : (
-                          <Power className="w-3.5 h-3.5 text-emerald-600" />
+                          <Power className="w-3.5 h-3.5" style={{ color: '#1F8A5B' }} aria-hidden="true" />
                         )}
                       </Button>
                     )}
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -370,27 +382,27 @@ export function FloorPlansPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Create Floor Plan</DialogTitle>
-            <DialogDescription>Add a new floor plan to a mall.</DialogDescription>
+            <DialogDescription>Add a new floor plan to a property.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            {/* Mall select */}
+            {/* Property select */}
             <div className="space-y-2">
-              <Label htmlFor="create-mall">
-                Mall <span className="text-destructive">*</span>
+              <Label htmlFor="create-property">
+                Property <span className="text-destructive">*</span>
               </Label>
               <Select
-                value={createForm.mallId}
+                value={createForm.propertyId}
                 onValueChange={(val) =>
-                  setCreateForm((f) => ({ ...f, mallId: val, floorId: '' }))
+                  setCreateForm((f) => ({ ...f, propertyId: val, floorId: '' }))
                 }
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select a mall" />
+                  <SelectValue placeholder="Select a property" />
                 </SelectTrigger>
                 <SelectContent>
-                  {malls.map((mall) => (
-                    <SelectItem key={mall.id} value={mall.id}>
-                      {mall.name}
+                  {properties.map((property) => (
+                    <SelectItem key={property.id} value={property.id}>
+                      {property.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -405,13 +417,13 @@ export function FloorPlansPage() {
                 onValueChange={(val) =>
                   setCreateForm((f) => ({ ...f, floorId: val }))
                 }
-                disabled={!createForm.mallId}
+                disabled={!createForm.propertyId}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue
                     placeholder={
-                      !createForm.mallId
-                        ? 'Select mall first'
+                      !createForm.propertyId
+                        ? 'Select property first'
                         : 'Select a floor'
                     }
                   />
@@ -462,7 +474,7 @@ export function FloorPlansPage() {
             </Button>
             <Button
               onClick={handleCreate}
-              disabled={createLoading || !createForm.mallId.trim() || !createForm.fileUrl.trim()}
+              disabled={createLoading || !createForm.propertyId.trim() || !createForm.fileUrl.trim()}
             >
               {createLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Create

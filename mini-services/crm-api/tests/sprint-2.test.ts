@@ -1,5 +1,5 @@
 /**
- * Sprint 2 - Integration Tests for Mall CRM API
+ * Sprint 2 - Integration Tests for Property CRM API
  *
  * Tests for:
  *   - Leads CRUD (create, read, update, delete, search, filter)
@@ -12,7 +12,7 @@
  * Prerequisites:
  *   - The CRM API server must be running on port 3001
  *   - The database must be seeded (bun run seed)
- *   - A Viewer user should be seeded for permission tests (viewer@mallcrm.com / Viewer@123)
+ *   - A Viewer user should be seeded for permission tests (viewer@propertycrm.com / Viewer@123)
  *   - Run with: bun test tests/sprint-2.test.ts
  */
 
@@ -127,7 +127,7 @@ describe('Sprint 2 - Setup', () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
       body: JSON.stringify({
-        email: 'admin@mallcrm.com',
+        email: 'admin@propertycrm.com',
         password: 'Admin@123',
       }),
     });
@@ -136,7 +136,7 @@ describe('Sprint 2 - Setup', () => {
     expect(data.data).toBeDefined();
     expect(data.data.accessToken).toBeTruthy();
     expect(data.data.user).toBeDefined();
-    expect(data.data.user.email).toBe('admin@mallcrm.com');
+    expect(data.data.user.email).toBe('admin@propertycrm.com');
     expect(data.data.user.role).toBe('Admin');
 
     adminToken = data.data.accessToken;
@@ -146,7 +146,7 @@ describe('Sprint 2 - Setup', () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
       body: JSON.stringify({
-        email: 'sales@mallcrm.com',
+        email: 'sales@propertycrm.com',
         password: 'Sales@123',
       }),
     });
@@ -162,7 +162,7 @@ describe('Sprint 2 - Setup', () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
       body: JSON.stringify({
-        email: 'salesmgr@mallcrm.com',
+        email: 'salesmgr@propertycrm.com',
         password: 'SalesMgr@123',
       }),
     });
@@ -178,7 +178,7 @@ describe('Sprint 2 - Setup', () => {
     const { status, data } = await api('/auth/login', {
       method: 'POST',
       body: JSON.stringify({
-        email: 'viewer@mallcrm.com',
+        email: 'viewer@propertycrm.com',
         password: 'Viewer@123',
       }),
     });

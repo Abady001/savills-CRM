@@ -1,5 +1,5 @@
 /**
- * Sprint 5 - Integration Tests for Mall CRM API
+ * Sprint 5 - Integration Tests for Property CRM API
  *
  * Tests for:
  *   - Floor Plans CRUD, versioning, activation
@@ -28,7 +28,7 @@ let viewerToken: string;
 
 // ─── Seed IDs ──────────────────────────────────────────────────────────────────
 
-let seedMallId: string;
+let seedPropertyId: string;
 let seedFloorId: string;
 let seedUnitGF002: string;
 
@@ -61,11 +61,11 @@ async function cleanup() {
 }
 
 /** Create a floor plan for testing */
-async function createPlan(mallId: string, floorId?: string, isActive = false) {
+async function createPlan(propertyId: string, floorId?: string, isActive = false) {
   const { status, data } = await api('/floor-plans', {
     method: 'POST', headers: auth(adminToken),
     body: JSON.stringify({
-      mallId,
+      propertyId,
       floorId: floorId || undefined,
       fileUrl: `https://example.com/plan-${Date.now()}.png`,
       isActive,
@@ -88,7 +88,7 @@ beforeAll(async () => {
   const res = await fetch(`${API}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }),
+    body: JSON.stringify({ email: 'admin@propertycrm.com', password: 'Admin@123' }),
   });
   if (!res.ok) throw new Error('Server not reachable');
 }, 15000);
@@ -101,15 +101,15 @@ afterAll(async () => { await cleanup(); });
 
 describe('Sprint 5 - Setup', () => {
   test('Login as all users', async () => {
-    const { data: ad } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'admin@mallcrm.com', password: 'Admin@123' }) });
+    const { data: ad } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'admin@propertycrm.com', password: 'Admin@123' }) });
     adminToken = ad.data.accessToken;
-    const { data: sd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'sales@mallcrm.com', password: 'Sales@123' }) });
+    const { data: sd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'sales@propertycrm.com', password: 'Sales@123' }) });
     salesToken = sd.data.accessToken;
-    const { data: smd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'salesmgr@mallcrm.com', password: 'SalesMgr@123' }) });
+    const { data: smd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'salesmgr@propertycrm.com', password: 'SalesMgr@123' }) });
     salesMgrToken = smd.data.accessToken;
-    const { data: fd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'finance@mallcrm.com', password: 'Finance@123' }) });
+    const { data: fd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'finance@propertycrm.com', password: 'Finance@123' }) });
     financeToken = fd.data.accessToken;
-    const { data: vd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'viewer@mallcrm.com', password: 'Viewer@123' }) });
+    const { data: vd } = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'viewer@propertycrm.com', password: 'Viewer@123' }) });
     viewerToken = vd.data.accessToken;
     expect(adminToken).toBeTruthy();
     expect(salesToken).toBeTruthy();
@@ -118,15 +118,15 @@ describe('Sprint 5 - Setup', () => {
   });
 
   test('Discover seed data', async () => {
-    // Find the unit CPM-GF-002 first, then derive mall and floor from it
+    // Find the unit CPM-GF-002 first, then derive property and floor from it
     const { data: ud } = await api('/units', { headers: auth(adminToken) });
     const gf002 = ud.data.find((u: any) => u.unitCode === 'CPM-GF-002');
     seedUnitGF002 = gf002.id;
     expect(seedUnitGF002).toBeTruthy();
 
-    // Use the unit's mall to ensure mall/floor/unit are from the same context
-    seedMallId = gf002.mallId;
-    expect(seedMallId).toBeTruthy();
+    // Use the unit's property to ensure property/floor/unit are from the same context
+    seedPropertyId = gf002.propertyId;
+    expect(seedPropertyId).toBeTruthy();
 
     seedFloorId = gf002.floorId;
     expect(seedFloorId).toBeTruthy();
@@ -138,9 +138,9 @@ describe('Sprint 5 - Setup', () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe('Sprint 5 - Floor Plan CRUD & Versioning', () => {
-  test('Create plan for mall → 201', async () => {
-    const plan = await createPlan(seedMallId);
-    expect(plan.mallId).toBe(seedMallId);
+  test('Create plan for property → 201', async () => {
+    const plan = await createPlan(seedPropertyId);
+    expect(plan.propertyId).toBe(seedPropertyId);
     expect(plan.floorId).toBeNull();
     expect(plan.version).toBe(1);
     expect(plan.isActive).toBe(false);
@@ -148,22 +148,22 @@ describe('Sprint 5 - Floor Plan CRUD & Versioning', () => {
   });
 
   test('Create plan for floor → 201', async () => {
-    const plan = await createPlan(seedMallId, seedFloorId);
+    const plan = await createPlan(seedPropertyId, seedFloorId);
     expect(plan.floorId).toBe(seedFloorId);
     expect(plan.version).toBeGreaterThanOrEqual(1);
   });
 
-  test('Reject floor not belonging to mall → 400', async () => {
-    // Get a different mall
-    const { data: md } = await api('/malls', { headers: auth(adminToken) });
-    const otherMall = md.data.find((m: any) => m.id !== seedMallId);
-    // Skip if no second mall exists
-    if (!otherMall) return;
+  test('Reject floor not belonging to property → 400', async () => {
+    // Get a different property
+    const { data: md } = await api('/properties', { headers: auth(adminToken) });
+    const otherProperty = md.data.find((m: any) => m.id !== seedPropertyId);
+    // Skip if no second property exists
+    if (!otherProperty) return;
     const { status } = await api('/floor-plans', {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
-        mallId: otherMall.id,
-        floorId: seedFloorId, // This floor belongs to seedMallId
+        propertyId: otherProperty.id,
+        floorId: seedFloorId, // This floor belongs to seedPropertyId
         fileUrl: 'https://example.com/bad.png',
       }),
     });
@@ -171,25 +171,25 @@ describe('Sprint 5 - Floor Plan CRUD & Versioning', () => {
   });
 
   test('Version increments correctly → v2, v3', async () => {
-    const p1 = await createPlan(seedMallId);
+    const p1 = await createPlan(seedPropertyId);
     const v1 = p1.version;
-    const p2 = await createPlan(seedMallId);
+    const p2 = await createPlan(seedPropertyId);
     expect(p2.version).toBe(v1 + 1);
-    const p3 = await createPlan(seedMallId);
+    const p3 = await createPlan(seedPropertyId);
     expect(p3.version).toBe(v1 + 2);
   });
 
-  test('Version increments independently per mall/floor context', async () => {
-    // Mall-level plan version should be separate from floor-level plan version
-    const mallPlan = await createPlan(seedMallId);
+  test('Version increments independently per property/floor context', async () => {
+    // Property-level plan version should be separate from floor-level plan version
+    const propertyPlan = await createPlan(seedPropertyId);
     // Floor-level: use a new plan on the same floor
-    const floorPlan = await createPlan(seedMallId, seedFloorId);
+    const floorPlan = await createPlan(seedPropertyId, seedFloorId);
     expect(floorPlan.version).toBeGreaterThanOrEqual(1);
-    expect(mallPlan.version).toBeGreaterThanOrEqual(1);
+    expect(propertyPlan.version).toBeGreaterThanOrEqual(1);
   });
 
   test('New active plan deactivates prior active plan in same context', async () => {
-    const p1 = await createPlan(seedMallId);
+    const p1 = await createPlan(seedPropertyId);
     // Activate p1
     const { status: s1 } = await api(`/floor-plans/${p1.id}`, {
       method: 'PATCH', headers: auth(adminToken),
@@ -198,28 +198,28 @@ describe('Sprint 5 - Floor Plan CRUD & Versioning', () => {
     expect(s1).toBe(200);
 
     // Create a new active plan in same context
-    const p2 = await createPlan(seedMallId, undefined, true);
+    const p2 = await createPlan(seedPropertyId, undefined, true);
 
-    // Fetch all plans for this mall
-    const { data: plans } = await api(`/floor-plans?mallId=${seedMallId}`, { headers: auth(adminToken) });
+    // Fetch all plans for this property
+    const { data: plans } = await api(`/floor-plans?propertyId=${seedPropertyId}`, { headers: auth(adminToken) });
     const activePlans = plans.data.filter((p: any) => p.isActive);
     expect(activePlans.length).toBe(1);
     expect(activePlans[0].id).toBe(p2.id);
   });
 
-  test('Retrieve plans filtered by mall', async () => {
-    await createPlan(seedMallId);
-    const { status, data } = await api(`/floor-plans?mallId=${seedMallId}`, { headers: auth(adminToken) });
+  test('Retrieve plans filtered by property', async () => {
+    await createPlan(seedPropertyId);
+    const { status, data } = await api(`/floor-plans?propertyId=${seedPropertyId}`, { headers: auth(adminToken) });
     expect(status).toBe(200);
     expect(data.data.length).toBeGreaterThanOrEqual(1);
     data.data.forEach((p: any) => {
-      expect(p.mallId).toBe(seedMallId);
+      expect(p.propertyId).toBe(seedPropertyId);
     });
   });
 
-  test('Retrieve plans filtered by mall + floor', async () => {
-    await createPlan(seedMallId, seedFloorId);
-    const { status, data } = await api(`/floor-plans?mallId=${seedMallId}&floorId=${seedFloorId}`, { headers: auth(adminToken) });
+  test('Retrieve plans filtered by property + floor', async () => {
+    await createPlan(seedPropertyId, seedFloorId);
+    const { status, data } = await api(`/floor-plans?propertyId=${seedPropertyId}&floorId=${seedFloorId}`, { headers: auth(adminToken) });
     expect(status).toBe(200);
     data.data.forEach((p: any) => {
       expect(p.floorId).toBe(seedFloorId);
@@ -227,8 +227,8 @@ describe('Sprint 5 - Floor Plan CRUD & Versioning', () => {
   });
 
   test('Activate older plan deactivates current active plan', async () => {
-    const p1 = await createPlan(seedMallId, undefined, true);
-    const p2 = await createPlan(seedMallId, undefined, true);
+    const p1 = await createPlan(seedPropertyId, undefined, true);
+    const p2 = await createPlan(seedPropertyId, undefined, true);
     // p2 should be the only active now
 
     // Activate p1
@@ -246,7 +246,7 @@ describe('Sprint 5 - Floor Plan CRUD & Versioning', () => {
   });
 
   test('GET plan by ID includes mappings', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status, data } = await api(`/floor-plans/${plan.id}`, { headers: auth(adminToken) });
     expect(status).toBe(200);
     expect(data.data.id).toBe(plan.id);
@@ -255,7 +255,7 @@ describe('Sprint 5 - Floor Plan CRUD & Versioning', () => {
   });
 
   test('Delete plan → 200', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status } = await api(`/floor-plans/${plan.id}`, {
       method: 'DELETE', headers: auth(adminToken),
     });
@@ -272,7 +272,7 @@ describe('Sprint 5 - Floor Plan CRUD & Versioning', () => {
 
 describe('Sprint 5 - Unit Mappings', () => {
   test('Add single unit mapping → 200', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status, data } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
@@ -290,8 +290,8 @@ describe('Sprint 5 - Unit Mappings', () => {
   });
 
   test('Add multiple mappings → 200 or 201', async () => {
-    const plan = await createPlan(seedMallId);
-    const { data: ud } = await api(`/units?mallId=${seedMallId}`, { headers: auth(adminToken) });
+    const plan = await createPlan(seedPropertyId);
+    const { data: ud } = await api(`/units?propertyId=${seedPropertyId}`, { headers: auth(adminToken) });
     const units = ud.data.slice(0, 2);
 
     const { status, data } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
@@ -308,13 +308,13 @@ describe('Sprint 5 - Unit Mappings', () => {
     expect(data.data.mappings.length).toBe(units.length);
   });
 
-  test('Reject mapping unit from another mall → 400', async () => {
-    // Find a unit that does NOT belong to seedMallId
+  test('Reject mapping unit from another property → 400', async () => {
+    // Find a unit that does NOT belong to seedPropertyId
     const { data: ud } = await api('/units', { headers: auth(adminToken) });
-    const crossMallUnit = ud.data.find((u: any) => u.mallId !== seedMallId);
-    if (!crossMallUnit) return; // Skip if all units belong to same mall
+    const crossMallUnit = ud.data.find((u: any) => u.propertyId !== seedPropertyId);
+    if (!crossMallUnit) return; // Skip if all units belong to same property
 
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
@@ -328,7 +328,7 @@ describe('Sprint 5 - Unit Mappings', () => {
   });
 
   test('Reject duplicate unit mapping on same plan → 4xx', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     // Add first mapping
     await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
@@ -353,7 +353,7 @@ describe('Sprint 5 - Unit Mappings', () => {
   });
 
   test('Read plan detail with mappings', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status: ms } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
@@ -375,7 +375,7 @@ describe('Sprint 5 - Unit Mappings', () => {
   });
 
   test('Update mapping coordinates → 200', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { data: md } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
@@ -400,7 +400,7 @@ describe('Sprint 5 - Unit Mappings', () => {
   });
 
   test('Delete mapping → 200', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { data: md } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
@@ -433,7 +433,7 @@ describe('Sprint 5 - Dashboard Summary', () => {
     const { status, data } = await api('/dashboard/summary', { headers: auth(adminToken) });
     expect(status).toBe(200);
     const s = data.data;
-    expect(typeof s.mallCount).toBe('number');
+    expect(typeof s.propertyCount).toBe('number');
     expect(typeof s.unitCount).toBe('number');
     expect(typeof s.leadCount).toBe('number');
     expect(typeof s.activeLeadCount).toBe('number');
@@ -442,7 +442,7 @@ describe('Sprint 5 - Dashboard Summary', () => {
     expect(typeof s.activeContractCount).toBe('number');
     expect(typeof s.pendingApprovalCount).toBe('number');
     expect(typeof s.totalContractValue).toBe('number');
-    expect(s.mallCount).toBeGreaterThanOrEqual(1);
+    expect(s.propertyCount).toBeGreaterThanOrEqual(1);
     expect(s.unitCount).toBeGreaterThanOrEqual(1);
   });
 });
@@ -514,7 +514,7 @@ describe('Sprint 5 - Dashboard Accessible by Read-Only Roles', () => {
   test('Viewer can access dashboard summary → 200', async () => {
     const { status, data } = await api('/dashboard/summary', { headers: auth(viewerToken) });
     expect(status).toBe(200);
-    expect(data.data.mallCount).toBeGreaterThanOrEqual(0);
+    expect(data.data.propertyCount).toBeGreaterThanOrEqual(0);
   });
 
   test('Viewer can access dashboard occupancy → 200', async () => {
@@ -539,15 +539,15 @@ describe('Sprint 5 - Dashboard Accessible by Read-Only Roles', () => {
 
 describe('Sprint 5 - Floor Plan Permissions', () => {
   test('Viewer can read floor plans → 200', async () => {
-    const plan = await createPlan(seedMallId);
-    const { status } = await api(`/floor-plans?mallId=${seedMallId}`, { headers: auth(viewerToken) });
+    const plan = await createPlan(seedPropertyId);
+    const { status } = await api(`/floor-plans?propertyId=${seedPropertyId}`, { headers: auth(viewerToken) });
     expect(status).toBe(200);
     const { status: s2 } = await api(`/floor-plans/${plan.id}`, { headers: auth(viewerToken) });
     expect(s2).toBe(200);
   });
 
   test('Sales can read floor plans → 200', async () => {
-    const { status } = await api(`/floor-plans?mallId=${seedMallId}`, { headers: auth(salesToken) });
+    const { status } = await api(`/floor-plans?propertyId=${seedPropertyId}`, { headers: auth(salesToken) });
     expect(status).toBe(200);
   });
 
@@ -555,7 +555,7 @@ describe('Sprint 5 - Floor Plan Permissions', () => {
     const { status } = await api('/floor-plans', {
       method: 'POST', headers: auth(salesToken),
       body: JSON.stringify({
-        mallId: seedMallId,
+        propertyId: seedPropertyId,
         fileUrl: 'https://example.com/test.png',
       }),
     });
@@ -566,7 +566,7 @@ describe('Sprint 5 - Floor Plan Permissions', () => {
     const { status } = await api('/floor-plans', {
       method: 'POST', headers: auth(viewerToken),
       body: JSON.stringify({
-        mallId: seedMallId,
+        propertyId: seedPropertyId,
         fileUrl: 'https://example.com/test.png',
       }),
     });
@@ -574,7 +574,7 @@ describe('Sprint 5 - Floor Plan Permissions', () => {
   });
 
   test('Finance cannot update floor plan → 403', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status } = await api(`/floor-plans/${plan.id}`, {
       method: 'PATCH', headers: auth(financeToken),
       body: JSON.stringify({ isActive: true }),
@@ -583,7 +583,7 @@ describe('Sprint 5 - Floor Plan Permissions', () => {
   });
 
   test('Viewer cannot delete floor plan → 403', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status } = await api(`/floor-plans/${plan.id}`, {
       method: 'DELETE', headers: auth(viewerToken),
     });
@@ -591,7 +591,7 @@ describe('Sprint 5 - Floor Plan Permissions', () => {
   });
 
   test('Sales cannot add unit mappings → 403', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(salesToken),
       body: JSON.stringify({
@@ -605,7 +605,7 @@ describe('Sprint 5 - Floor Plan Permissions', () => {
   });
 
   test('Sales Manager cannot add unit mappings → 403', async () => {
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(salesMgrToken),
       body: JSON.stringify({
@@ -639,7 +639,7 @@ describe('Sprint 5 - Plan-Based Unit Selection API Support', () => {
 
   test('Floor plan detail returns mapped unit IDs usable in reservation flow', async () => {
     // Create plan with mapped unit
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
@@ -674,8 +674,8 @@ describe('Sprint 5 - Plan-Based Unit Selection API Support', () => {
 
   test('Reservation created with plan-selected unit IDs succeeds → 201', async () => {
     // ── Step 1: Find a unit guaranteed free of active reservations ──
-    const { data: ud } = await api(`/units?mallId=${seedMallId}`, { headers: auth(adminToken) });
-    const mallUnits = ud.data as any[];
+    const { data: ud } = await api(`/units?propertyId=${seedPropertyId}`, { headers: auth(adminToken) });
+    const propertyUnits = ud.data as any[];
 
     // Collect unit IDs already held by active reservations
     const { data: rd } = await api('/reservations?status=active', { headers: auth(adminToken) });
@@ -686,13 +686,13 @@ describe('Sprint 5 - Plan-Based Unit Selection API Support', () => {
       }
     }
 
-    // Pick first mall unit not in any active reservation
-    const freeUnit = mallUnits.find((u) => !reservedUnitIds.has(u.id));
-    expect(freeUnit, `No free unit found in mall ${seedMallId} — all units have active reservations`).toBeTruthy();
+    // Pick first property unit not in any active reservation
+    const freeUnit = propertyUnits.find((u) => !reservedUnitIds.has(u.id));
+    expect(freeUnit, `No free unit found in property ${seedPropertyId} — all units have active reservations`).toBeTruthy();
     const freeUnitId = freeUnit!.id;
 
     // ── Step 2: Create plan and map the free unit ──
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     const { status: ms } = await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
@@ -749,7 +749,7 @@ describe('Sprint 5 - Plan-Based Unit Selection API Support', () => {
     if (!client) return;
 
     // Create plan and map unit
-    const plan = await createPlan(seedMallId);
+    const plan = await createPlan(seedPropertyId);
     await api(`/floor-plans/${plan.id}/unit-mappings`, {
       method: 'POST', headers: auth(adminToken),
       body: JSON.stringify({
@@ -796,11 +796,11 @@ describe('Sprint 5 - Plan-Based Unit Selection API Support', () => {
 
   test('Active plan filter returns only active plans for selector', async () => {
     // Create multiple plans, one active
-    const p1 = await createPlan(seedMallId);
-    const p2 = await createPlan(seedMallId, undefined, true); // active
+    const p1 = await createPlan(seedPropertyId);
+    const p2 = await createPlan(seedPropertyId, undefined, true); // active
 
-    // Fetch all plans for mall (frontend calls this)
-    const { status, data } = await api(`/floor-plans?mallId=${seedMallId}`, { headers: auth(salesToken) });
+    // Fetch all plans for property (frontend calls this)
+    const { status, data } = await api(`/floor-plans?propertyId=${seedPropertyId}`, { headers: auth(salesToken) });
     expect(status).toBe(200);
 
     // Frontend filters active plans client-side
@@ -815,8 +815,8 @@ describe('Sprint 5 - Plan-Based Unit Selection API Support', () => {
   });
 
   test('Plan detail includes unit status for eligibility display', async () => {
-    const plan = await createPlan(seedMallId);
-    const { data: ud } = await api(`/units?mallId=${seedMallId}`, { headers: auth(adminToken) });
+    const plan = await createPlan(seedPropertyId);
+    const { data: ud } = await api(`/units?propertyId=${seedPropertyId}`, { headers: auth(adminToken) });
     const availableUnit = ud.data.find((u: any) => u.status === 'Available');
 
     if (availableUnit) {

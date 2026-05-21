@@ -57,7 +57,7 @@ export class LeadsService {
           include: {
             unit: {
               include: {
-                mall: { select: { id: true, name: true, code: true } },
+                property: { select: { id: true, name: true, code: true } },
                 floor: { select: { id: true, name: true, floorNumber: true } },
               },
             },
@@ -70,7 +70,7 @@ export class LeadsService {
               include: {
                 unit: {
                   include: {
-                    mall: { select: { id: true, name: true, code: true } },
+                    property: { select: { id: true, name: true, code: true } },
                     floor: { select: { id: true, name: true, floorNumber: true } },
                   },
                 },
@@ -197,7 +197,7 @@ export class LeadsService {
         include: {
           unit: {
             include: {
-              mall: { select: { id: true, name: true, code: true } },
+              property: { select: { id: true, name: true, code: true } },
               floor: { select: { id: true, name: true, floorNumber: true } },
             },
           },

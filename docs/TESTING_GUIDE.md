@@ -1,10 +1,10 @@
-# Testing Guide — Mall CRM
+# Testing Guide — Property CRM
 
 ## Current Validated Baseline
 
 | Suite | File | Tests | Sprint |
 |-------|------|-------|--------|
-| Sprint 1 | `tests/api.integration.test.ts` | 66 | Foundation, Auth, Malls, Floors, Units |
+| Sprint 1 | `tests/api.integration.test.ts` | 66 | Foundation, Auth, Properties, Floors, Units |
 | Sprint 1.5 | `tests/sprint-1.5.test.ts` | 23 | Unit Search, Marketing %, Insurance |
 | Sprint 2 | `tests/sprint-2.test.ts` | 61 | Leads, Interests, Reservations, RBAC |
 | Sprint 3 | `tests/sprint-3.test.ts` | 61 | Clients, Contracts, Pricing, Snapshots, Conversion |
@@ -51,7 +51,7 @@ bun test
 Direct Prisma connection utility that:
 1. Creates a new PrismaClient with the CRM_DATABASE_URL
 2. Deletes all data (respecting FK order)
-3. Runs the full seed script (users, malls, floors, units, leads, reservations, clients, contracts)
+3. Runs the full seed script (users, properties, floors, units, leads, reservations, clients, contracts)
 4. Disconnects
 
 ### Suite Structure

@@ -21,7 +21,7 @@ export class CreateContractDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['draft', 'cancelled', 'pending_approval', 'approved', 'active'])
+  @IsIn(['draft'])
   status?: string;
 
   @IsArray()

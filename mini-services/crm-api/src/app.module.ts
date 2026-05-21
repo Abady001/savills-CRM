@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './common/auth/auth.module';
 import { UploadModule } from './common/upload/upload.module';
-import { MallsModule } from './modules/malls/malls.module';
+import { PropertiesModule } from './modules/properties/properties.module';
 import { FloorsModule } from './modules/floors/floors.module';
 import { UnitsModule } from './modules/units/units.module';
 import { LeadsModule } from './modules/leads/leads.module';
@@ -19,7 +19,7 @@ import { PrismaModule } from './prisma/prisma.module';
     PrismaModule,
     AuthModule,
     UploadModule,
-    MallsModule,
+    PropertiesModule,
     FloorsModule,
     UnitsModule,
     LeadsModule,

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/api-client';
-import type { FloorPlan, FloorPlanUnitMapping, Mall, Floor } from '@/types';
+import type { FloorPlan, FloorPlanUnitMapping, Property, Floor } from '@/types';
 import {
   UNIT_STATUS_COLORS,
   UNIT_STATUS_FILL,
@@ -31,8 +31,8 @@ interface FloorPlanUnitSelectorProps {
   selectedUnitIds: string[];
   /** Callback when user confirms selection from the plan */
   onSelectionChange: (unitIds: string[]) => void;
-  /** Optional: restrict to specific mall */
-  initialMallId?: string;
+  /** Optional: restrict to specific property */
+  initialPropertyId?: string;
 }
 
 // ─── Shape / Label parsers ─────────────────────────────────────────────────────
@@ -72,13 +72,13 @@ function parseLabel(json: string | null): LabelPos | null {
 export function FloorPlanUnitSelector({
   selectedUnitIds,
   onSelectionChange,
-  initialMallId,
+  initialPropertyId,
 }: FloorPlanUnitSelectorProps) {
-  // Mall / Floor / Plan selection state
-  const [malls, setMalls] = useState<Mall[]>([]);
+  // Property / Floor / Plan selection state
+  const [properties, setProperties] = useState<Property[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
   const [activePlans, setActivePlans] = useState<FloorPlan[]>([]);
-  const [mallId, setMallId] = useState(initialMallId || '');
+  const [propertyId, setPropertyId] = useState(initialPropertyId || '');
   const [floorId, setFloorId] = useState('');
   const [planId, setPlanId] = useState('');
 
@@ -93,34 +93,34 @@ export function FloorPlanUnitSelector({
   );
 
   // Loading flags
-  const [mallsLoading, setMallsLoading] = useState(true);
+  const [propertiesLoading, setPropertiesLoading] = useState(true);
   const [plansLoading, setPlansLoading] = useState(false);
   const [floorsLoading, setFloorsLoading] = useState(false);
 
-  // ─── Fetch malls ───────────────────────────────────────────────────────────
+  // ─── Fetch properties ───────────────────────────────────────────────────────────
 
-  const fetchMalls = useCallback(async () => {
-    setMallsLoading(true);
+  const fetchProperties = useCallback(async () => {
+    setPropertiesLoading(true);
     try {
-      const data = await apiFetch<Mall[]>('/malls');
-      setMalls(data);
+      const data = await apiFetch<Property[]>('/properties');
+      setProperties(data);
     } catch {
-      setMalls([]);
+      setProperties([]);
     } finally {
-      setMallsLoading(false);
+      setPropertiesLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchMalls();
-  }, [fetchMalls]);
+    fetchProperties();
+  }, [fetchProperties]);
 
-  // ─── Fetch floors when mall changes ───────────────────────────────────────
+  // ─── Fetch floors when property changes ───────────────────────────────────────
 
   useEffect(() => {
-    if (mallId) {
+    if (propertyId) {
       setFloorsLoading(true);
-      apiFetch<Floor[]>(`/malls/${mallId}/floors`)
+      apiFetch<Floor[]>(`/properties/${propertyId}/floors`)
         .then(setFloors)
         .catch(() => setFloors([]))
         .finally(() => setFloorsLoading(false));
@@ -131,15 +131,15 @@ export function FloorPlanUnitSelector({
     setPlanId('');
     setActivePlans([]);
     setSelectedPlan(null);
-  }, [mallId]);
+  }, [propertyId]);
 
-  // ─── Fetch active plans when mall/floor changes ───────────────────────────
+  // ─── Fetch active plans when property/floor changes ───────────────────────────
 
   const fetchActivePlans = useCallback(async () => {
-    if (!mallId) return;
+    if (!propertyId) return;
     setPlansLoading(true);
     try {
-      const params: string[] = [`mallId=${mallId}`];
+      const params: string[] = [`propertyId=${propertyId}`];
       if (floorId && floorId !== '__all__') params.push(`floorId=${floorId}`);
       const url = `/floor-plans?${params.join('&')}`;
       const data = await apiFetch<FloorPlan[]>(url);
@@ -157,7 +157,7 @@ export function FloorPlanUnitSelector({
     } finally {
       setPlansLoading(false);
     }
-  }, [mallId, floorId]);
+  }, [propertyId, floorId]);
 
   useEffect(() => {
     fetchActivePlans();
@@ -217,21 +217,21 @@ export function FloorPlanUnitSelector({
 
   return (
     <div className="space-y-4">
-      {/* Mall / Floor / Plan selectors */}
+      {/* Property / Floor / Plan selectors */}
       <div className="grid gap-3 sm:grid-cols-3">
-        {/* Mall */}
+        {/* Property */}
         <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Mall</Label>
-          <Select value={mallId} onValueChange={setMallId}>
+          <Label className="text-xs font-medium">Property</Label>
+          <Select value={propertyId} onValueChange={setPropertyId}>
             <SelectTrigger className="w-full h-9">
               <SelectValue
-                placeholder={mallsLoading ? 'Loading...' : 'Select mall'}
+                placeholder={propertiesLoading ? 'Loading...' : 'Select property'}
               />
             </SelectTrigger>
             <SelectContent>
-              {malls.map((mall) => (
-                <SelectItem key={mall.id} value={mall.id}>
-                  {mall.name}
+              {properties.map((property) => (
+                <SelectItem key={property.id} value={property.id}>
+                  {property.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -246,13 +246,13 @@ export function FloorPlanUnitSelector({
           <Select
             value={floorId || '__all__'}
             onValueChange={setFloorId}
-            disabled={!mallId || floorsLoading}
+            disabled={!propertyId || floorsLoading}
           >
             <SelectTrigger className="w-full h-9">
               <SelectValue
                 placeholder={
-                  !mallId
-                    ? 'Select mall first'
+                  !propertyId
+                    ? 'Select property first'
                     : floorsLoading
                       ? 'Loading...'
                       : 'All Floors'
@@ -276,13 +276,13 @@ export function FloorPlanUnitSelector({
           <Select
             value={planId}
             onValueChange={setPlanId}
-            disabled={!mallId || plansLoading || activePlans.length === 0}
+            disabled={!propertyId || plansLoading || activePlans.length === 0}
           >
             <SelectTrigger className="w-full h-9">
               <SelectValue
                 placeholder={
-                  !mallId
-                    ? 'Select mall first'
+                  !propertyId
+                    ? 'Select property first'
                     : plansLoading
                       ? 'Loading...'
                       : activePlans.length === 0
@@ -295,9 +295,9 @@ export function FloorPlanUnitSelector({
               {activePlans.map((plan) => (
                 <SelectItem key={plan.id} value={plan.id}>
                   v{plan.version}
-                  {plan.floor ? ` — ${plan.floor.name}` : ' — Mall-wide'}
+                  {plan.floor ? ` — ${plan.floor.name}` : ' — Property-wide'}
                   {' '}
-                  ({plan._count?.mappings || 0} units)
+                  ({plan.mappings?.length || 0} units)
                 </SelectItem>
               ))}
             </SelectContent>
@@ -311,7 +311,7 @@ export function FloorPlanUnitSelector({
           <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
           <span className="text-sm text-muted-foreground">Loading floor plans...</span>
         </div>
-      ) : activePlans.length === 0 && mallId ? (
+      ) : activePlans.length === 0 && propertyId ? (
         <div className="text-center py-8">
           <Map className="w-10 h-10 mx-auto mb-3 text-muted-foreground/30" />
           <p className="text-sm text-muted-foreground">

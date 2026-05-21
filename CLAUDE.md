@@ -1,7 +1,7 @@
-# CLAUDE.md — Mall CRM Project Orientation
+# CLAUDE.md — Property CRM Project Orientation
 
 ## What This Is
-Mall CRM Contract Management System — a full-stack web application for managing retail mall space inventory, sales leads, reservations, contracts, payment schedules, approval workflows, and floor plan visualization.
+Property CRM Contract Management System — a full-stack web application for managing retail property space inventory, sales leads, reservations, contracts, payment schedules, approval workflows, and floor plan visualization.
 
 ## Current Status
 - **Phase:** MVP complete, ready for UAT
@@ -32,7 +32,7 @@ Mall CRM Contract Management System — a full-stack web application for managin
 │   │   ├── (auth)/login/  ← Login page
 │   │   └── (crm)/         ← All CRM pages (protected)
 │   │       ├── dashboard/
-│   │       ├── malls/     ← + [id] detail
+│   │       ├── properties/     ← + [id] detail
 │   │       ├── units/
 │   │       ├── floor-plans/ ← + [id] detail
 │   │       ├── leads/     ← + [id] detail
@@ -79,7 +79,7 @@ Mall CRM Contract Management System — a full-stack web application for managin
 7. **Test isolation** — Sprint 5+ tests don't reseed. Sprint 1-4 use `tests/helpers/reseed.ts` (direct Prisma connection).
 
 ## Important Business Rules
-- Only ONE active floor plan per mall/floor context
+- Only ONE active floor plan per property/floor context
 - Reservation→Contract is one-to-one (enforced by `@@unique([reservationId])`)
 - Lead→Client is one-to-one (enforced by `@@unique([leadId])`)
 - Contract snapshots are immutable after creation

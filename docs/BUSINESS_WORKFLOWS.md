@@ -1,15 +1,15 @@
-# Business Workflows — Mall CRM
+# Business Workflows — Property CRM
 
 ## 1. Inventory Setup (Admin)
-1. Create Mall (name, code, address, hasFloors)
-2. Add Floors (name, floorNumber) — requires mall to have `hasFloors: true`
+1. Create Property (name, code, address, hasFloors)
+2. Add Floors (name, floorNumber) — requires property to have `hasFloors: true`
 3. Add Units (name, number, code, areas, prices, marketing %, insurance, status)
-4. Units belong to a Mall (required) and optionally a Floor
+4. Units belong to a Property (required) and optionally a Floor
 
 **Rules:**
-- Mall code must be unique globally
-- Floor number must be unique within a mall
-- Unit code must be unique within a mall
+- Property code must be unique globally
+- Floor number must be unique within a property
+- Unit code must be unique within a property
 - Marketing %: 0–100 (validation at DTO level)
 - Insurance: `fixed_amount` or `percentage_of_rent`; percentage max 100
 
@@ -110,22 +110,22 @@ grandTotal = Σ unitTotals across all contract units
 4. Sales/Viewer/SM cannot update (403)
 
 ## 11. Floor Plans (Admin)
-1. Create floor plan (mallId, optional floorId, fileUrl)
-2. Version auto-increments per mall/floor context
+1. Create floor plan (propertyId, optional floorId, fileUrl)
+2. Version auto-increments per property/floor context
 3. Only one active plan per context — activating a new plan deactivates the previous
 4. Map units to plan (shapeCoordinates as JSON)
-5. Mappings: unit must belong to same mall; floor-specific plans require units on same floor
+5. Mappings: unit must belong to same property; floor-specific plans require units on same floor
 6. Duplicate (planId, unitId) mapping blocked
 
 ## 12. Plan-Based Unit Selection
 1. In Reservation or Contract creation, switch to "Floor Plan" tab
-2. Select Mall → Floor (optional) → Active Floor Plan
+2. Select Property → Floor (optional) → Active Floor Plan
 3. Click on mapped unit overlays to select/deselect
 4. Selected units populate the unit selection list
 5. All unit selection rules still apply (conflict prevention, validation)
 
 ## 13. Dashboard
-- **Summary:** Mall count, unit count, lead count, client count, contract count, active contracts, pending approvals, total contract value
+- **Summary:** Property count, unit count, lead count, client count, contract count, active contracts, pending approvals, total contract value
 - **Occupancy:** Unit count by status (Available, Negotiation, Hold, Contracted, Unrentable) + occupancy rate
 - **Upcoming Dues:** Payment schedule rows that are `pending` or `partially_paid`, sorted by due date ascending
 - **Pending Approvals:** Contracts with `pending_approval` status + their current approval stage

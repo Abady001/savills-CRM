@@ -7,6 +7,7 @@ import {
   Body,
   Param,
   Query,
+  Res,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -17,7 +18,6 @@ import { UpdateUnitDto } from './dto/update-unit.dto';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/auth/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { Role } from '../../common/auth/types';
 import { IsOptional, IsString } from 'class-validator';
 
 class QueryUnitsDto {
@@ -27,7 +27,7 @@ class QueryUnitsDto {
 
   @IsOptional()
   @IsString()
-  mallId?: string;
+  propertyId?: string;
 
   @IsOptional()
   @IsString()
@@ -47,7 +47,7 @@ export class UnitsController {
   async findAll(@Query() query: QueryUnitsDto) {
     const units = await this.unitsService.findAll(
       query.search,
-      query.mallId,
+      query.propertyId,
       query.floorId,
       query.status,
     );
@@ -59,6 +59,29 @@ export class UnitsController {
   async create(@Body() dto: CreateUnitDto) {
     const unit = await this.unitsService.create(dto);
     return { data: unit };
+  }
+
+  @Get('export')
+  async exportCsv(@Res() res: any) {
+    const csv = await this.unitsService.exportCsv();
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=units.csv');
+    res.send(csv);
+  }
+
+  @Get('import/template')
+  async importTemplate(@Res() res: any) {
+    const csv = this.unitsService.importTemplate();
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=units-import-template.csv');
+    res.send(csv);
+  }
+
+  @Post('import')
+  @Roles('Admin')
+  async importCsv(@Body() body: { csv: string }) {
+    const result = await this.unitsService.importCsv(body.csv);
+    return { data: result };
   }
 
   @Get(':id')

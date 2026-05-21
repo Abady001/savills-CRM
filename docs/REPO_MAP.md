@@ -1,4 +1,4 @@
-# Repository Map — Mall CRM
+# Repository Map — Property CRM
 
 Quick navigation guide for the codebase.
 
@@ -22,7 +22,7 @@ Quick navigation guide for the codebase.
 src/
 ├── app/
 │   ├── layout.tsx                     ← Root layout (fonts, Toaster)
-│   ├── page.tsx                       ← Root redirect (/ → /malls or /login)
+│   ├── page.tsx                       ← Root redirect (/ → /properties or /login)
 │   ├── (auth)/login/
 │   │   ├── page.tsx                   ← Login route entry
 │   │   └── login-card.tsx             ← Login form component
@@ -32,10 +32,10 @@ src/
 │       ├── dashboard/
 │       │   ├── page.tsx               ← Route entry
 │       │   └── dashboard-page.tsx      ← KPIs, occupancy, dues, approvals
-│       ├── malls/
+│       ├── properties/
 │       │   ├── page.tsx               ← Route entry
-│       │   ├── malls-page.tsx          ← Mall list with CRUD dialogs
-│       │   └── [id]/mall-detail-page.tsx ← Mall detail with floors tab
+│       │   ├── properties-page.tsx          ← Property list with CRUD dialogs
+│       │   └── [id]/property-detail-page.tsx ← Property detail with floors tab
 │       ├── units/
 │       │   ├── page.tsx               ← Route entry
 │       │   └── units-page.tsx          ← Unit table with CRUD
@@ -104,7 +104,7 @@ mini-services/crm-api/
 │   │   └── upload/
 │   │       └── upload.module.ts     ← Empty placeholder
 │   └── modules/
-│       ├── malls/               ← Mall CRUD (5 endpoints)
+│       ├── properties/               ← Property CRUD (5 endpoints)
 │       ├── floors/              ← Floor CRUD (4 endpoints)
 │       ├── units/               ← Unit CRUD, search (5 endpoints)
 │       ├── leads/               ← Lead CRUD, interests, conversion (8 endpoints)
@@ -118,7 +118,7 @@ mini-services/crm-api/
 │       └── pricing/             ← Pricing service (not imported in app.module)
 ├── prisma/
 │   ├── schema.prisma            ← 15 models, all constraints
-│   ├── seed.ts                  ← Seed data (users, malls, units, leads, etc.)
+│   ├── seed.ts                  ← Seed data (users, properties, units, leads, etc.)
 │   └── dev.db                   ← SQLite database file
 └── tests/
     ├── api.integration.test.ts  ← Sprint 1 (66 tests)

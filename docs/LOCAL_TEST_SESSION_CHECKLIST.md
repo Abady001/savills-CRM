@@ -1,4 +1,4 @@
-# Local Test Session Checklist — Mall CRM
+# Local Test Session Checklist — Property CRM
 
 Use this checklist after downloading the project to Ubuntu.
 
@@ -72,8 +72,8 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/
 
 Open a browser to `http://localhost:3000` and:
 1. You should be redirected to `/login`
-2. Login with: `admin@mallcrm.com` / `Admin@123`
-3. You should be redirected to `/malls`
+2. Login with: `admin@propertycrm.com` / `Admin@123`
+3. You should be redirected to `/properties`
 4. Sidebar should show user name and "Admin" badge
 
 **Pass:** Login works, redirect to dashboard area.
@@ -99,7 +99,7 @@ bun test
 
 Login as Admin:
 1. Navigate to Dashboard
-2. KPI cards should show numbers (mall count, unit count, etc.)
+2. KPI cards should show numbers (property count, unit count, etc.)
 3. Occupancy section should show bar chart or status cards
 4. No JavaScript errors in browser console
 
@@ -107,7 +107,7 @@ Login as Admin:
 
 ## 10. Quick Manual Flow
 
-Login as Sales (`sales@mallcrm.com` / `Sales@123`):
+Login as Sales (`sales@propertycrm.com` / `Sales@123`):
 1. Open Leads → verify list loads
 2. Open Units → verify list loads with search
 3. Open Reservations → verify list loads

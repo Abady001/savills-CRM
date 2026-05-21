@@ -50,5 +50,10 @@ test
 prompt
 
 server.log
-# Skills directory
-/skills/
+
+# Local agent/tool artifacts
+.impeccable/
+.playwright-mcp/
+image/
+sprint-*.png
+*.db-journal

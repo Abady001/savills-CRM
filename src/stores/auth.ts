@@ -3,7 +3,7 @@ import type { User } from '@/types';
 
 // ─── API URL configuration ───────────────────────────────────────────────────
 // SANDBOX: Uses Caddy gateway (XTransformPort=3001) for routing
-// PRODUCTION: Set NEXT_PUBLIC_API_URL env var (e.g., https://api.mallcrm.com)
+// PRODUCTION: Set NEXT_PUBLIC_API_URL env var (e.g., https://api.propertycrm.com)
 const API_BASE = typeof window !== 'undefined'
   ? (process.env.NEXT_PUBLIC_API_URL || '')
   : '';

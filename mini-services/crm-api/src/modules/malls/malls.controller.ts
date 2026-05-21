@@ -10,50 +10,50 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { MallsService } from './malls.service';
-import { CreateMallDto } from './dto/create-mall.dto';
-import { UpdateMallDto } from './dto/update-mall.dto';
+import { PropertiesService } from './properties.service';
+import { CreatePropertyDto } from './dto/create-property.dto';
+import { UpdatePropertyDto } from './dto/update-property.dto';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/auth/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Role } from '../../common/auth/types';
 
-@Controller('malls')
+@Controller('properties')
 @UseGuards(JwtAuthGuard, RolesGuard)
-export class MallsController {
-  constructor(private readonly mallsService: MallsService) {}
+export class PropertiesController {
+  constructor(private readonly propertiesService: PropertiesService) {}
 
   @Get()
   async findAll() {
-    const malls = await this.mallsService.findAll();
-    return { data: malls };
+    const properties = await this.propertiesService.findAll();
+    return { data: properties };
   }
 
   @Post()
   @Roles('Admin')
-  async create(@Body() dto: CreateMallDto) {
-    const mall = await this.mallsService.create(dto);
-    return { data: mall };
+  async create(@Body() dto: CreatePropertyDto) {
+    const property = await this.propertiesService.create(dto);
+    return { data: property };
   }
 
   @Get(':id')
   async findOne(@Param('id') id: string) {
-    const mall = await this.mallsService.findById(id);
-    return { data: mall };
+    const property = await this.propertiesService.findById(id);
+    return { data: property };
   }
 
   @Patch(':id')
   @Roles('Admin')
-  async update(@Param('id') id: string, @Body() dto: UpdateMallDto) {
-    const mall = await this.mallsService.update(id, dto);
-    return { data: mall };
+  async update(@Param('id') id: string, @Body() dto: UpdatePropertyDto) {
+    const property = await this.propertiesService.update(id, dto);
+    return { data: property };
   }
 
   @Delete(':id')
   @Roles('Admin')
   @HttpCode(HttpStatus.OK)
   async delete(@Param('id') id: string) {
-    const result = await this.mallsService.delete(id);
+    const result = await this.propertiesService.delete(id);
     return { data: result };
   }
 }
